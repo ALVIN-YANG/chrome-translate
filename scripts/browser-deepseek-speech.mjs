@@ -114,14 +114,36 @@ export default async function deepseekSpeech(page) {
   ] }));
   await app.locator('#source-text').fill('Read the source.');
   await app.locator('#translation-status[data-status=success]').waitFor();
+  const finished = async button => {
+    await app.locator('#speech-status[data-status=idle]').waitFor({ state: 'attached' });
+    assert.equal(await button.getAttribute('aria-pressed'), 'false', '自然结束后应释放当前朗读按钮');
+    assert.equal(await button.locator('use').getAttribute('href'), '#i-speaker');
+    assert.equal(await button.locator('span').textContent(), '朗读');
+  };
+  const replay = async button => {
+    const before = calls.length;
+    await button.click();
+    await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
+    assert.equal((await playerStatus()).cached, true);
+    await finished(button);
+    assert.equal(calls.length, before, '重播相同内容不重复合成');
+  };
+  const beforeReading = calls.length;
   await app.locator('#read-source').click();
   await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
   assert.equal(calls.at(-1).text, 'Read the source.');
   assert.equal(calls.at(-1).voice_id, 'stella');
+  await finished(app.locator('#read-source'));
+  await replay(app.locator('#read-source'));
   await app.locator('#read-result').click();
   await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
   assert.equal(calls.at(-1).text, '朗读原文。');
   assert.equal(calls.at(-1).voice_id, 'tide');
+  await finished(app.locator('#read-result'));
+  await replay(app.locator('#read-result'));
+  assert.equal(calls.length - beforeReading, 2, '中英文各播两次，各只合成一次');
+  await app.reload();
+  await replay(app.locator('#read-source'));
   assert(calls.every(call => call.authorized));
   const select = page.locator('#service-provider');
   const preview = async () => {
@@ -167,5 +189,6 @@ export default async function deepseekSpeech(page) {
   assert.equal(calls.at(-1).VoiceType, 101050);
   assert.equal(calls.at(-1).Text, 'Read the source.');
   assert(calls.at(-1).authorized);
-  return { status: 'passed', mode: 'controlled-pcm-wav', checks: ['流式 PCM 播放与暂停恢复', '重播命中缓存', '清空缓存后重新合成', '中英文独立音色、语速和试听', '320 和 390 像素无横向溢出', '缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
+  await finished(app.locator('#read-source'));
+  return { status: 'passed', mode: 'controlled-pcm-wav', checks: ['流式 PCM 播放与暂停恢复', '重播命中缓存', '清空缓存后重新合成', '中英文独立音色、语速和试听', '320 和 390 像素无横向溢出', '缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放', '自然结束恢复朗读按钮', '中英文各播两次只合成两次', '刷新后重播命中缓存'] };
 }

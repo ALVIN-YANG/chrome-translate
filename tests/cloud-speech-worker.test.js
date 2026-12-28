@@ -44,11 +44,18 @@ test('新文档接管朗读时，旧文档迟到的停止命令不能取消新�
   const worker=await load(fake);
   const start=worker.speechMessage({type:'ct:speech-start',playId:'new',key:'selection',text:'new text',language:'en'},sender(2),role);
   while(!notifying)await tick();
+  assert.equal(fake.calls.at(-1).state.key, null, '接管时释放旧文档中的按钮');
   await worker.speechMessage({type:'ct:speech-stop',playId:'old'},sender(1),role);notify.resolve();
   assert.equal((await start).started,true);
   assert.equal(fake.session['selection-audio-session'].playId,'new');assert(fake.calls.some(call=>call.type==='ct:audio-play'&&call.job.playId==='new'));
   await worker.speechMessage({type:'ct:speech-stop',playId:'old'},sender(1),role);
   assert.equal(fake.session['selection-audio-session'].playId,'new');
+  const player = { id: 'own', url: fake.api.runtime.getURL('offscreen.html') };
+  const ended = playId => worker.speechMessage({ type: 'ct:audio-event', state: { status: 'idle', playId, key: null } }, player, { trusted: true });
+  await ended('old');
+  assert.equal(fake.session['selection-audio-session'].playId, 'new', '迟到的结束事件不能清除新会话');
+  await ended('new');
+  assert.equal(fake.session['selection-audio-session'], null, '自然结束后清除后台播放会话');
 });
 
 test('来源标签页关闭时取消尚未完成的播放页初始化',async()=>{

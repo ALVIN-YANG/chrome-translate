@@ -7,7 +7,10 @@ export class UnifiedSpeech {
     if (!getSettings && globalThis.chrome?.runtime?.id) this.ready = pageRpc('ct:voice-public').then(settings => { this.cachedSettings ||= settings; }, error => { this.settingsError = error; });
     if (globalThis.chrome?.runtime?.id) chrome.runtime.onMessage.addListener((message, sender) => {
       if (sender.id === chrome.runtime.id && message.type === 'ct:voice-settings') { this.cachedSettings = message.settings; this.settingsError = null; }
-      if (sender.id === chrome.runtime.id && message.type === 'ct:speech-state' && message.state.playId === this.playId) this.emit(message.state);
+      if (sender.id === chrome.runtime.id && message.type === 'ct:speech-state' && this.playId && message.state.playId === this.playId) {
+        if (['idle', 'error'].includes(message.state.status)) this.playId = null;
+        this.emit(message.state);
+      }
     });
   }
   emit(state) { this.state = state; this.onState(state); }
@@ -31,9 +34,16 @@ export class UnifiedSpeech {
       if (version !== this.version) return;
       if (!settings || settings.provider === 'system') { this.native.rate = settings?.speed || 1; this.native.speak(text, language, key); return; }
       this.playId = crypto.randomUUID();
-      await pageRpc('ct:speech-start', { text, language, key, playId: this.playId });
+      const result = await pageRpc('ct:speech-start', { text, language, key, playId: this.playId });
+      if (version === this.version && result.cancelled && this.playId) {
+        this.playId = null;
+        this.emit({ status: 'idle', key: null });
+      }
+    } catch (error) {
+      if (version !== this.version) return;
+      this.playId = null;
+      this.emit({ status: 'error', key: null, message: error.message });
     }
-    catch (error) { if (version === this.version) this.emit({ status: 'error', key: null, message: error.message }); }
   }
   async pause() {
     if (!this.playId) {

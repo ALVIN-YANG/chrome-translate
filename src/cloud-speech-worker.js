@@ -21,7 +21,7 @@ async function notifyOwner(state) {
   else await chrome.runtime.sendMessage(message).catch(() => {});
 }
 async function stopActive(run = sequence) {
-  if (active) await notifyOwner({ status: 'idle', playId: active.playId, key: active.key });
+  if (active) await notifyOwner({ status: 'idle', playId: active.playId, key: null });
   if (run !== sequence) return;
   await storeActive(null);
   if (await hasPlayer() && run === sequence) await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-stop' }).catch(() => {});
@@ -29,7 +29,12 @@ async function stopActive(run = sequence) {
 export async function speechMessage(message, sender, { trusted, pageSender }) {
   await ready;
   const fromPlayer = sender.url === playerURL() && sender.id === chrome.runtime.id;
-  if (message.type === 'ct:audio-event' && fromPlayer) { await notifyOwner(message.state); return {}; }
+  if (message.type === 'ct:audio-event' && fromPlayer) {
+    const { state } = message;
+    await notifyOwner(state);
+    if (active && state.playId === active.playId && ['idle', 'error'].includes(state.status)) await storeActive(null);
+    return {};
+  }
   if (message.type === 'ct:audio-close-idle' && fromPlayer) {
     if (await hasPlayer()) {
       const state = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-status' }).catch(() => null);

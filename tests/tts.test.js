@@ -84,6 +84,18 @@ test('停止音频会取消合成并释放 URL，迟到结果不播放；旧任�
   await player.pause();assert.equal(player.status().status,'paused');await player.pause();assert.equal(player.status().status,'speaking');player.stop();assert(revoked.length===1);
 });
 
+test('云端合成失败只发一次结束事件，释放按钮并保留错误提示', async () => {
+  const states = [];
+  const player = createAudioPlayer({
+    generate: async () => { throw new Error('合成失败'); },
+    notify: state => { if (state.playId === 'failed') states.push(state); },
+  });
+  await player.play({ playId: 'failed', key: 'source', text: 'Hello', config: { id: 'minimax' } });
+  assert.deepEqual(states.map(state => state.status), ['loading', 'error']);
+  assert.equal(player.status().key, null);
+  assert.equal(player.status().message, '合成失败');
+});
+
 test('长段落朗读完整切分并只预取下一段，支持逐段完成与停止', async () => {
   const text='完整句子🙂。'.repeat(600);const chunks=splitCloudSpeech(text);assert.equal(chunks.join(''),text);assert(chunks.every(chunk=>Array.from(chunk).length<=900));
   FakeAudio.instances=[];let generated=0;

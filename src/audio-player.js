@@ -10,9 +10,10 @@ export function createAudioPlayer({ AudioClass = globalThis.Audio, urls = URL, g
     if (objectURL) urls.revokeObjectURL(objectURL);
     objectURL = null;
   }
-  function stop() {
+  function stop(message = '') {
     generation++; controller?.abort(); controller = null; stream = null; dispose();
-    publish({ status: 'idle' });
+    // playId 用于把结束事件送回原页面。key 只在按钮仍控制播放时保留。
+    publish({ status: message ? 'error' : 'idle', key: null, message });
   }
   async function play(job) {
     stop(); const run = generation; controller = new AbortController();
@@ -65,7 +66,7 @@ export function createAudioPlayer({ AudioClass = globalThis.Audio, urls = URL, g
       } catch (error) {
         if (run !== generation) { acknowledged({ cancelled: true }); return; }
         const message = error.name === 'NotAllowedError' ? '浏览器未允许播放，请在设置中点击试听后重试。' : error.message || '语音播放未完成，请重试。';
-        acknowledged({ error: message }); stop(); publish({ status: 'error', message });
+        acknowledged({ error: message }); stop(message);
       }
     }
     loop();
