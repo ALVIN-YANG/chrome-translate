@@ -18,8 +18,9 @@ export function createAudioPlayer({ AudioClass = globalThis.Audio, urls = URL, g
     active = { status: 'loading', playId: job.playId, key: job.key, message: '', provider: job.config.id };
     notify({ ...active });
     // WAV 比压缩音频大，缩短每段以控制首段等待和内存占用。
-    const deepseek = job.config.protocol === 'deepseek';
-    const pieces = splitCloudSpeech(job.text, deepseek ? 200 : 900);
+    const { protocol } = job.config;
+    const limit = { tencent: 140, deepseek: 200, zhipu: 200 }[protocol] || 900;
+    const pieces = splitCloudSpeech(job.text, limit);
     const signal = controller.signal;
     const prepare = index => generate({ text: pieces[index], language: job.language, config: job.config, speed: job.speed, signal })
       .then(blob => ({ blob }), error => ({ error }));
@@ -35,7 +36,7 @@ export function createAudioPlayer({ AudioClass = globalThis.Audio, urls = URL, g
           if (index + 1 < pieces.length) next = prepare(index + 1);
           dispose(); objectURL = urls.createObjectURL(blob);
           const current = audio = new AudioClass(objectURL);
-          if (deepseek) current.playbackRate = job.speed || 1;
+          if (protocol === 'deepseek' || protocol === 'tencent') current.playbackRate = job.speed || 1;
           const ended = new Promise((resolve, reject) => {
             current.addEventListener('ended', resolve, { once: true });
             current.addEventListener('error', () => reject(new Error('音频无法播放，请检查模型和音色配置。')), { once: true });

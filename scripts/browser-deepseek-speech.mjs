@@ -30,16 +30,25 @@ export default async function deepseekSpeech(page) {
     if (message.id === 1) return message.error ? reject(new Error(message.error.message)) : resolve();
     if (message.method !== 'Fetch.requestPaused') return;
     const { requestId, request } = message.params;
-    if (request.url !== 'https://api.deepseek.com/v1/tools/tts') return send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
-    calls.push({ ...JSON.parse(request.postData), authorized: (request.headers.Authorization || request.headers.authorization) === 'Bearer fixture-speech-key' });
+    const tencent = request.url === 'https://tts.tencentcloudapi.com/';
+    const zhipu = request.url === 'https://open.bigmodel.cn/api/paas/v4/audio/speech';
+    if (!tencent && !zhipu && request.url !== 'https://api.deepseek.com/v1/tools/tts') {
+      return send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
+    }
+    const auth = request.headers.Authorization || request.headers.authorization;
+    const authorized = tencent ? auth?.startsWith('TC3-HMAC-SHA256 Credential=fixture-id/')
+      : auth === (zhipu ? 'Bearer fixture-glm-key' : 'Bearer fixture-speech-key');
+    calls.push({ ...JSON.parse(request.postData), authorized });
+    const wav = silence().toString('base64');
     return send('Fetch.fulfillRequest', { requestId, responseCode: 200,
-      responseHeaders: [{ name: 'Content-Type', value: 'audio/wav' }], body: silence().toString('base64') });
+      responseHeaders: [{ name: 'Content-Type', value: tencent ? 'application/json' : 'audio/wav' }],
+      body: tencent ? Buffer.from(JSON.stringify({ Response: { Audio: wav } })).toString('base64') : wav });
   }));
   await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*' }] });
   await ready;
   await page.goto(await worker.evaluate(() => chrome.runtime.getURL('services.html')));
   await page.locator('#service-provider').selectOption('deepseek');
-  await page.locator('#deepseek-settings').waitFor();
+  await page.locator('#preset-settings').waitFor();
   await page.locator('#save-service').click();
   await page.getByText('请先在翻译设置中保存 DeepSeek API Key。', { exact: true }).waitFor();
   assert.equal(calls.length, 0);
@@ -53,8 +62,8 @@ export default async function deepseekSpeech(page) {
   await page.locator('#service-provider').selectOption('deepseek');
   await page.getByText('已配置 DeepSeek Key，无需重复填写。').waitFor();
   assert.equal(await page.locator('#cloud-fields').isVisible(), false);
-  assert.equal(await page.locator('#deepseek-voice').inputValue(), 'stella');
-  await page.locator('#deepseek-voice').selectOption('tide');
+  assert.equal(await page.locator('#preset-voice').inputValue(), 'stella');
+  await page.locator('#preset-voice').selectOption('tide');
   await page.locator('#service-speed').press('ArrowRight');
   assert.equal(await page.locator('#speed-value').textContent(), '1.1×');
   await page.locator('#test-service').click();
@@ -63,8 +72,8 @@ export default async function deepseekSpeech(page) {
   await page.locator('#save-service').click();
   await page.getByText('设置已保存，下一次朗读时生效。').waitFor();
   await page.reload();
-  await page.locator('#deepseek-voice').waitFor();
-  assert.equal(await page.locator('#deepseek-voice').inputValue(), 'tide');
+  await page.locator('#preset-voice').waitFor();
+  assert.equal(await page.locator('#preset-voice').inputValue(), 'tide');
   assert.equal(await page.locator('#service-speed').inputValue(), '1.1');
   const storage = await worker.evaluate(() => chrome.storage.local.get('selection-services-v1'));
   assert(!JSON.stringify(storage).includes('fixture-speech-key'));
@@ -81,5 +90,49 @@ export default async function deepseekSpeech(page) {
   await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
   assert.equal(calls.at(-1).text, '朗读原文。');
   assert(calls.every(call => call.authorized && call.voice_id === 'tide'));
-  return { status: 'passed', mode: 'controlled-wav', checks: ['缺少 Key 阻止保存', '复用翻译配置', '音色试听与保存', '独立页原文译文播放'] };
+  const select = page.locator('#service-provider');
+  const preview = async () => {
+    await page.locator('#test-service').click();
+    await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
+    assert(calls.at(-1).authorized);
+  };
+  await select.selectOption('zhipu');
+  await page.locator('#preset-settings').waitFor();
+  await page.locator('#save-service').click();
+  await page.getByText('请先在翻译设置中保存 智谱 API Key。', { exact: true }).waitFor();
+  const [settings] = await Promise.all([context.waitForEvent('page'), page.locator('#preset-settings').click()]);
+  await settings.locator('#settings-provider').selectOption('zhipu');
+  await settings.locator('#field-key').fill('fixture-glm-key');
+  await settings.locator('#save-settings').click();
+  await settings.locator('#settings-dialog').waitFor({ state: 'hidden' });
+  await settings.close();
+  await page.bringToFront();
+  await page.getByText('已配置 智谱 Key，无需重复填写。').waitFor();
+  await page.locator('#preset-voice').selectOption('xiaochen');
+  await preview();
+  assert.equal(calls.at(-1).model, 'glm-tts');
+  assert.equal(calls.at(-1).voice, 'xiaochen');
+  assert.equal(calls.at(-1).speed, 1.1);
+  await select.selectOption('tencent');
+  await page.locator('#save-service').click();
+  await page.getByText('请填写腾讯云 SecretId 和 SecretKey。', { exact: true }).waitFor();
+  await page.locator('#tencent-id').fill('fixture-id');
+  await page.locator('#tencent-key').fill('fixture-secret');
+  await page.locator('#preset-voice').selectOption('101004');
+  await page.locator('#save-service').click();
+  await page.getByText('设置已保存，下一次朗读时生效。').waitFor();
+  await page.reload();
+  await page.locator('#tencent-fields').waitFor();
+  assert.equal(await page.locator('#preset-voice').inputValue(), '101004');
+  assert.equal(await page.locator('#tencent-key').getAttribute('type'), 'password');
+  assert.equal(await page.locator('#service-key').inputValue(), '');
+  await page.screenshot({ path: 'output/playwright/tencent-speech.png', fullPage: true });
+  await preview();
+  assert.equal(calls.at(-1).VoiceType, 101004);
+  await app.locator('#read-source').click();
+  await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
+  assert.equal(calls.at(-1).VoiceType, 101050);
+  assert.equal(calls.at(-1).Text, 'Read the source.');
+  assert(calls.at(-1).authorized);
+  return { status: 'passed', mode: 'controlled-wav', checks: ['缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
 }

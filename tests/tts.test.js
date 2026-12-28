@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash, createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { defaultSpeechSettings, normalizeSpeechSettings, selectedSpeechService, publicSpeechSettings, validateServiceURL } from '../src/speech-config.js';
 import { synthesize, decodeMiniMax, splitCloudSpeech } from '../src/tts-service.js';
@@ -117,4 +118,61 @@ test('DeepSeek 只读取翻译 Key，请求固定语音地址并接收 WAV，错
   await player.play(job);
   assert.equal(FakeAudio.instances.at(-1).playbackRate, 1.2);
   player.stop();
+});
+
+test('智谱朗读只用翻译 Key，固定模型与接口，沿用语速并过滤非法音色', async () => {
+  const settings = normalizeSpeechSettings({ tts: { provider: 'zhipu', providers: {
+    zhipu: { voice: 'unknown', key: 'ignored', baseURL: 'https://other.test', model: 'other' },
+  } } });
+  assert.throws(() => selectedSpeechService(settings), /智谱 API Key/);
+  const config = selectedSpeechService(settings, { providers: { zhipu: { key: 'zhipu-test' } } });
+  assert.equal(settings.tts.providers.zhipu.key, '');
+  const blob = await synthesize({ config, text: '你好', speed: 1.3, fetcher: async (url, { body, headers }) => {
+    assert.equal(url, 'https://open.bigmodel.cn/api/paas/v4/audio/speech');
+    assert.equal(headers.Authorization, 'Bearer zhipu-test');
+    assert.deepEqual(JSON.parse(body), { input: '你好', speed: 1.3, voice: 'tongtong', model: 'glm-tts', response_format: 'wav' });
+    return new Response('RIFF0000WAVE' + '0'.repeat(40), { headers: { 'Content-Type': 'audio/wav' } });
+  } });
+  assert.equal(blob.type, 'audio/wav');
+});
+
+test('腾讯云只向官方地址发送签名，按语种选精品音色并安全处理业务错误', async () => {
+  const settings = normalizeSpeechSettings({ tts: { provider: 'tencent', providers: {
+    tencent: { key: 'secret-test', baseURL: 'https://other.test', voice: '101004' },
+  } } });
+  assert.throws(() => selectedSpeechService(settings), /SecretId/);
+  settings.tts.providers.tencent.secretId = 'id-test';
+  assert.deepEqual(Object.keys(publicSpeechSettings(settings)).sort(), ['configured', 'name', 'provider', 'speed']);
+  const config = selectedSpeechService(settings);
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  const hmac = (key, data) => createHmac('sha256', key).update(data).digest();
+  const wav = Buffer.from('RIFF0000WAVE' + '0'.repeat(40));
+  for (const [language, text, voice, primary] of [['zh', '测试语音', 101004, 1], ['en', 'Hello', 101050, 2]]) {
+    const blob = await synthesize({ config, text, language, fetcher: async (url, options) => {
+      assert.equal(url, 'https://tts.tencentcloudapi.com/');
+      assert.equal(options.redirect, 'error');
+      assert(!JSON.stringify(options).includes('secret-test'));
+      const { body, headers } = options;
+      const params = JSON.parse(body);
+      assert.equal(params.Text, text);
+      assert.equal(params.VoiceType, voice);
+      assert.equal(params.PrimaryLanguage, primary);
+      assert.equal(params.Codec, 'wav');
+      assert.equal(headers['X-TC-Action'], 'TextToVoice');
+      assert.equal(headers['X-TC-Version'], '2019-08-23');
+      const timestamp = headers['X-TC-Timestamp'];
+      const date = new Date(Number(timestamp) * 1000).toISOString().split('T')[0];
+      const canonical = `POST\n/\n\ncontent-type:${headers['Content-Type']}\nhost:${new URL(url).host}\nx-tc-action:texttovoice\n\ncontent-type;host;x-tc-action\n${digest(body)}`;
+      const key = [date, 'tts', 'tc3_request'].reduce(hmac, 'TC3secret-test');
+      const signature = hmac(key, `TC3-HMAC-SHA256\n${timestamp}\n${date}/tts/tc3_request\n${digest(canonical)}`).toString('hex');
+      assert.equal(headers.Authorization, `TC3-HMAC-SHA256 Credential=id-test/${date}/tts/tc3_request, SignedHeaders=content-type;host;x-tc-action, Signature=${signature}`);
+      return Response.json({ Response: { Audio: wav.toString('base64') } });
+    } });
+    assert.deepEqual(Buffer.from(await blob.arrayBuffer()), wav);
+  }
+  for (const [Code, msg] of [['UnsupportedOperation.PkgExhausted', /额度不足/], ['AuthFailure.SignatureFailure', /授权失败/]]) {
+    await assert.rejects(synthesize({ config, text: '你好', fetcher: async () => Response.json({ Response: { Error: { Code, Message: 'secret-test' } } }) }),
+      error => msg.test(error.message) && !error.message.includes('secret-test'));
+  }
+  await assert.rejects(synthesize({ config, language: 'ja', text: '東京', fetcher: assert.fail }), /其他语种/);
 });

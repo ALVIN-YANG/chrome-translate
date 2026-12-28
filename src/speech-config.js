@@ -1,9 +1,18 @@
 // 沿用已有存储键，保留本机声音、接口和凭据。
 export const SPEECH_SETTINGS_KEY = 'selection-services-v1';
-export const DEEPSEEK_VOICES = { stella: '海星 · 女声', tide: '暗潮 · 男声' };
 export const TTS_PRESETS = {
   system: { name: '系统声音', protocol: 'system', baseURL: '', model: '', voice: '', hint: '本机朗读，无需 Key' },
-  deepseek: { name: 'DeepSeek', protocol: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: '', voice: 'stella', hint: '沿用翻译设置中的 DeepSeek Key，按字符计费。自动识别语种，语速由本机调节。' },
+  deepseek: { name: 'DeepSeek', protocol: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: '', voice: 'stella', translationKey: 'DeepSeek', voices: { stella: '海星 · 女声', tide: '暗潮 · 男声' }, hint: '沿用翻译设置中的 DeepSeek Key，按字符计费。自动识别语种，语速由本机调节。' },
+  zhipu: {
+    name: '智谱 GLM-TTS', protocol: 'zhipu', baseURL: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-tts', voice: 'tongtong',
+    translationKey: '智谱', voices: { tongtong: '彤彤', chuichui: '锤锤', xiaochen: '小陈', jam: 'Jam', kazi: 'Kazi', douji: 'Douji', luodo: 'Luodo' },
+    hint: '沿用智谱翻译 Key。语音合成可能收费，请在智谱控制台确认额度。',
+  },
+  tencent: {
+    name: '腾讯云 · 精品音色', protocol: 'tencent', baseURL: 'https://tts.tencentcloudapi.com', model: '', voice: '101001',
+    voices: { 101001: '智瑜 · 情感女声', 101004: '智云 · 通用男声', 101021: '智瑞 · 新闻男声', 101027: '智梅 · 通用女声' },
+    hint: '可在腾讯云领取 800 万字符，每个账号限领一次，三个月有效。用完或到期后可能产生费用。',
+  },
   minimax: { name: 'MiniMax', protocol: 'minimax', baseURL: 'https://api.minimaxi.com/v1', model: 'speech-2.8-turbo', voice: '', hint: '留空音色时按中英文选声音，也可填写自己的音色 ID' },
   openai: { name: 'OpenAI', protocol: 'openai', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini-tts', voice: 'coral' },
   elevenlabs: { name: 'ElevenLabs', protocol: 'elevenlabs', baseURL: 'https://api.elevenlabs.io/v1', model: 'eleven_multilingual_v2', voice: '21m00Tcm4TlvDq8ikWAM' },
@@ -11,19 +20,30 @@ export const TTS_PRESETS = {
   custom: { name: '自定义语音', protocol: 'openai', baseURL: '', model: '', voice: '' },
 };
 export function defaultSpeechSettings() {
-  return { tts: { provider: 'system', speed: 1, providers: Object.fromEntries(Object.entries(TTS_PRESETS).map(([id, preset]) => [id, { key: '', baseURL: preset.baseURL, model: preset.model, protocol: preset.protocol, voice: preset.voice }])) } };
+  const providers = {};
+  for (const [id, { baseURL, model, protocol, voice }] of Object.entries(TTS_PRESETS)) {
+    providers[id] = { key: '', baseURL, model, protocol, voice };
+  }
+  providers.tencent.secretId = '';
+  return { tts: { provider: 'system', speed: 1, providers } };
 }
 export function normalizeSpeechSettings(raw) {
   const result = defaultSpeechSettings();
   if (Object.hasOwn(TTS_PRESETS, raw?.tts?.provider)) result.tts.provider = raw.tts.provider;
   for (const [id, fields] of Object.entries(result.tts.providers)) {
-    if (id === 'deepseek') {
-      const voice = raw?.tts?.providers?.deepseek?.voice;
-      if (typeof voice === 'string' && Object.hasOwn(DEEPSEEK_VOICES, voice)) fields.voice = voice;
+    const { voices } = TTS_PRESETS[id];
+    const saved = raw?.tts?.providers?.[id];
+    // 内置音色只接受白名单值，禁止覆盖服务地址、协议和模型。
+    if (voices) {
+      if (typeof saved?.voice === 'string' && Object.hasOwn(voices, saved.voice)) fields.voice = saved.voice;
+      if (id === 'tencent') {
+        if (typeof saved?.secretId === 'string' && saved.secretId.length <= 512) fields.secretId = saved.secretId.trim();
+        if (typeof saved?.key === 'string' && saved.key.length <= 4096) fields.key = saved.key.trim();
+      }
       continue;
     }
     for (const field of Object.keys(fields)) {
-      const value = raw?.tts?.providers?.[id]?.[field];
+      const value = saved?.[field];
       if (typeof value === 'string' && value.length <= (field === 'key' ? 4096 : 512)) fields[field] = value.trim();
     }
     if (!['openai', 'minimax', 'elevenlabs'].includes(fields.protocol) || id !== 'custom' && fields.protocol !== TTS_PRESETS[id].protocol) fields.protocol = TTS_PRESETS[id].protocol;
@@ -49,10 +69,15 @@ export function validateServiceURL(value) {
 export function selectedSpeechService(settings, translationSettings = {}) {
   const id = settings.tts.provider;
   const config = { ...settings.tts.providers[id] };
-  if (id === 'deepseek') {
-    const key = translationSettings.providers?.deepseek?.key;
-    if (!key) throw new Error('请先在翻译设置中保存 DeepSeek API Key。');
-    return { id, ...TTS_PRESETS.deepseek, voice: config.voice, key };
+  const preset = TTS_PRESETS[id];
+  if (preset.translationKey) {
+    const key = translationSettings.providers?.[id]?.key;
+    if (!key) throw new Error(`请先在翻译设置中保存 ${preset.translationKey} API Key。`);
+    return { id, ...preset, voice: config.voice, key };
+  }
+  if (id === 'tencent') {
+    if (!config.secretId || !config.key) throw new Error('请填写腾讯云 SecretId 和 SecretKey。');
+    return { id, ...preset, voice: config.voice, secretId: config.secretId, key: config.key };
   }
   if (!config.key && TTS_PRESETS[id].reuse) config.key = translationSettings.providers?.[TTS_PRESETS[id].reuse]?.key || '';
   if (config.protocol === 'system') return { id, name: TTS_PRESETS[id].name, ...config };
@@ -71,10 +96,11 @@ export async function loadSpeechSettings() {
   const data = await chrome.storage.local.get(SPEECH_SETTINGS_KEY);
   return normalizeSpeechSettings(data[SPEECH_SETTINGS_KEY]);
 }
-export async function saveSpeechSettings(settings) {
+export async function saveSpeechSettings(settings, translation) {
   const result = normalizeSpeechSettings(settings);
   const config = result.tts.providers[result.tts.provider];
-  if (config.protocol !== 'system') config.baseURL = validateServiceURL(config.baseURL);
+  if (TTS_PRESETS[result.tts.provider].voices) selectedSpeechService(result, translation);
+  else if (config.protocol !== 'system') config.baseURL = validateServiceURL(config.baseURL);
   await chrome.storage.local.set({ [SPEECH_SETTINGS_KEY]: result });
   return result;
 }

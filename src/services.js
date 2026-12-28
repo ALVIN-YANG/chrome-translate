@@ -1,4 +1,5 @@
-import { defaultSpeechSettings, normalizeSpeechSettings, TTS_PRESETS, DEEPSEEK_VOICES } from './speech-config.js';
+import { defaultSpeechSettings, normalizeSpeechSettings, TTS_PRESETS } from './speech-config.js';
+import { SETTINGS_KEY } from './settings.js';
 import { pageRpc } from './page-rpc.js';
 import { SystemSpeech } from './speech.js';
 import { icon } from './icons.js';
@@ -7,21 +8,30 @@ let drafts = defaultSpeechSettings(), provider = 'system', testing = false, play
 const native = new SystemSpeech(state => { if (state.status === 'error') status(state.message, true); });
 $('reveal-key').innerHTML = icon('eye');
 $('voice-mark').innerHTML = icon('speaker');
-for (const [id, name] of Object.entries(DEEPSEEK_VOICES)) $('deepseek-voice').add(new Option(name, id));
 async function showKeyStatus() {
-  if (provider !== 'deepseek') return;
+  const id = provider, name = TTS_PRESETS[id].translationKey;
+  if (!name) return;
   const settings = await pageRpc('ct:settings-get').catch(() => null);
-  if (provider !== 'deepseek') return;
-  const ready = settings?.services.some(service => service.id === 'deepseek' && service.configured);
-  $('deepseek-hint').textContent = ready ? '已配置 DeepSeek Key，无需重复填写。' : '请先在翻译设置中选择 DeepSeek 并保存 Key。';
-  $('deepseek-settings').hidden = Boolean(ready);
+  if (provider !== id) return;
+  const ready = settings?.services.some(service => service.id === id && service.configured);
+  $('preset-hint').textContent = ready ? `已配置 ${name} Key，无需重复填写。` : `请先在翻译设置中选择 ${name} 并保存 Key。`;
+  if (ready && !$('preset-settings').hidden && $('service-status').classList.contains('error')) status('');
+  $('preset-settings').hidden = Boolean(ready);
 }
-window.addEventListener('focus', showKeyStatus);
+// 用户可在另一个标签页填写翻译 Key，当前页无需重新加载或丢失音色草稿。
+globalThis.chrome?.storage?.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[SETTINGS_KEY]) showKeyStatus();
+});
 function status(message, error = false) { $('service-status').textContent = message; $('service-status').classList.toggle('error', error); }
 function readDraft() {
   const current = drafts.tts.providers[provider];
-  if (provider === 'deepseek') current.voice = $('deepseek-voice').value;
-  else for (const field of ['key', 'baseURL', 'model', 'voice', 'protocol']) current[field] = $(field === 'baseURL' ? 'service-url' : `service-${field}`).value.trim();
+  if (TTS_PRESETS[provider].voices) {
+    current.voice = $('preset-voice').value;
+    if (provider === 'tencent') {
+      current.secretId = $('tencent-id').value.trim();
+      current.key = $('tencent-key').value.trim();
+    }
+  } else if (provider !== 'system') for (const field of ['key', 'baseURL', 'model', 'voice', 'protocol']) current[field] = $(field === 'baseURL' ? 'service-url' : `service-${field}`).value.trim();
   drafts.tts.speed = Number($('service-speed').value);
 }
 function renderSpeed() {
@@ -34,14 +44,24 @@ function render() {
   const preset = TTS_PRESETS[provider];
   const current = drafts.tts.providers[provider];
   $('service-provider').value = provider;
-  for (const field of ['key', 'baseURL', 'model', 'voice']) $(field === 'baseURL' ? 'service-url' : `service-${field}`).value = current[field];
+  const cloud = provider !== 'system' && !preset.voices;
+  for (const field of ['key', 'baseURL', 'model', 'voice']) $(field === 'baseURL' ? 'service-url' : `service-${field}`).value = cloud ? current[field] : '';
   $('service-protocol').replaceChildren();
   for (const [value, label] of Object.entries({ openai: 'OpenAI Audio Speech', minimax: 'MiniMax 原生语音', elevenlabs: 'ElevenLabs' })) $('service-protocol').add(new Option(label, value));
   $('service-protocol').value = current.protocol;
   $('service-hint').textContent = preset.hint || '填写语音平台的账户凭据，模型和接口地址均可修改。';
-  $('cloud-fields').hidden = provider === 'system' || provider === 'deepseek';
-  $('deepseek-fields').hidden = provider !== 'deepseek';
-  if (provider === 'deepseek') { $('deepseek-voice').value = current.voice; showKeyStatus(); }
+  $('cloud-fields').hidden = !cloud;
+  $('preset-fields').hidden = !preset.voices;
+  $('tencent-fields').hidden = provider !== 'tencent';
+  $('tencent-id').value = current.secretId || '';
+  $('tencent-key').value = provider === 'tencent' ? current.key : '';
+  if (preset.voices) {
+    $('preset-voice').replaceChildren(...Object.entries(preset.voices).map(([id, name]) => new Option(name, id)));
+    $('preset-voice').value = current.voice;
+    $('preset-settings').hidden = true;
+    $('preset-hint').textContent = provider === 'tencent' ? '中文使用所选音色，英文自动切换为 WeJack 男声。' : '';
+    showKeyStatus();
+  }
   $('protocol-field').hidden = provider !== 'custom';
   $('service-speed').value = drafts.tts.speed;
   renderSpeed();
