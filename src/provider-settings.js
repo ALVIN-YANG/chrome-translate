@@ -91,7 +91,11 @@ export function bindProviderSettings({ getSettings, persist, onSaved, verified, 
   }
   for (const id of ['open-settings', 'config-shortcut', 'error-settings']) $(id).addEventListener('click', openSettings);
   $('close-settings').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => { if (event.target === dialog && event.offsetX < 0) dialog.close(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
   dialog.addEventListener('close', () => {
     stopConnectionTest(); drafts = null; $('service-fields').replaceChildren();
     if (location.hash === '#settings') history.replaceState(null, '', location.pathname);

@@ -24,6 +24,12 @@ function readDraft() {
   else for (const field of ['key', 'baseURL', 'model', 'voice', 'protocol']) current[field] = $(field === 'baseURL' ? 'service-url' : `service-${field}`).value.trim();
   drafts.tts.speed = Number($('service-speed').value);
 }
+function renderSpeed() {
+  const slider = $('service-speed');
+  const value = Number(slider.value);
+  $('speed-value').textContent = value.toFixed(1) + '×';
+  slider.style.setProperty('--progress', ((value - slider.min) / (slider.max - slider.min) * 100) + '%');
+}
 function render() {
   const preset = TTS_PRESETS[provider];
   const current = drafts.tts.providers[provider];
@@ -38,7 +44,7 @@ function render() {
   if (provider === 'deepseek') { $('deepseek-voice').value = current.voice; showKeyStatus(); }
   $('protocol-field').hidden = provider !== 'custom';
   $('service-speed').value = drafts.tts.speed;
-  $('speed-value').textContent = `${drafts.tts.speed.toFixed(1)}×`;
+  renderSpeed();
   $('key-hint').textContent = preset.reuse ? '留空时沿用翻译设置中硅基流动的 Key，也可以单独填写。' : 'Key 只保存在当前浏览器，不会同步到云端。';
   $('voice-options').replaceChildren();
   const voices = provider === 'minimax' ? { 'Chinese (Mandarin)_Gentleman': '温润男声', 'Chinese (Mandarin)_Warm_Bestie': '温暖闺蜜', 'female-shaonv': '少女音色', 'English_Trustworthy_Man': '英文男声' } : provider === 'openai' ? { coral: 'Coral', alloy: 'Alloy', nova: 'Nova', shimmer: 'Shimmer', onyx: 'Onyx' } : {};
@@ -47,7 +53,7 @@ function render() {
 function stopTest() { native.stop(); if (playId) pageRpc('ct:speech-stop', { playId }).catch(() => {}); playId = null; }
 $('service-provider').addEventListener('change', () => { readDraft(); stopTest(); provider = $('service-provider').value; drafts.tts.provider = provider; status(''); render(); });
 $('reveal-key').addEventListener('click', () => { $('service-key').type = $('service-key').type === 'password' ? 'text' : 'password'; $('reveal-key').setAttribute('aria-label', $('service-key').type === 'password' ? '显示 Key' : '隐藏 Key'); });
-$('service-speed').addEventListener('input', () => { $('speed-value').textContent = `${Number($('service-speed').value).toFixed(1)}×`; });
+$('service-speed').addEventListener('input', renderSpeed);
 $('service-form').addEventListener('submit', async event => {
   event.preventDefault(); readDraft(); stopTest();
   try {

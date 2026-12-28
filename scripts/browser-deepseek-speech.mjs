@@ -55,6 +55,8 @@ export default async function deepseekSpeech(page) {
   assert.equal(await page.locator('#cloud-fields').isVisible(), false);
   assert.equal(await page.locator('#deepseek-voice').inputValue(), 'stella');
   await page.locator('#deepseek-voice').selectOption('tide');
+  await page.locator('#service-speed').press('ArrowRight');
+  assert.equal(await page.locator('#speed-value').textContent(), '1.1×');
   await page.locator('#test-service').click();
   await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
   assert.equal(calls[0].voice_id, 'tide');
@@ -63,6 +65,7 @@ export default async function deepseekSpeech(page) {
   await page.reload();
   await page.locator('#deepseek-voice').waitFor();
   assert.equal(await page.locator('#deepseek-voice').inputValue(), 'tide');
+  assert.equal(await page.locator('#service-speed').inputValue(), '1.1');
   const storage = await worker.evaluate(() => chrome.storage.local.get('selection-services-v1'));
   assert(!JSON.stringify(storage).includes('fixture-speech-key'));
   await page.screenshot({ path: 'output/playwright/deepseek-speech.png', fullPage: true });

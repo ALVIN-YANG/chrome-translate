@@ -53,11 +53,23 @@ function persist(patch) {
   return persistQueue;
 }
 
+// 根据实际按钮尺寸移动选中背景，兼容字号缩放和窄窗口换行。
+const tabs = document.querySelector('.provider-tabs');
+function alignProviderLens() {
+  const item = tabs.querySelector('[aria-pressed="true"]');
+  tabs.style.setProperty('--lens-x', item.offsetLeft + 'px');
+  tabs.style.setProperty('--lens-y', item.offsetTop + 'px');
+  tabs.style.setProperty('--lens-width', item.offsetWidth + 'px');
+  tabs.style.setProperty('--lens-height', item.offsetHeight + 'px');
+}
+new ResizeObserver(alignProviderLens).observe(tabs);
+
 function renderProvider() {
   const provider = PROVIDERS[settings.provider];
   for (const button of document.querySelectorAll('[data-provider]')) {
     button.setAttribute('aria-pressed', String(button.dataset.provider === settings.provider));
   }
+  alignProviderLens();
   $('provider-badge').textContent = provider.badge;
   const configured = isConfigured(settings.provider, settings.providers[settings.provider]);
   $('config-shortcut').dataset.ready = String(configured);

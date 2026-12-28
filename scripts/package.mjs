@@ -10,7 +10,7 @@ export const REQUIRED_FILES = [
   'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png',
   'index.html', 'manifest.json', 'offscreen.html', 'offscreen.js',
   'popup.css', 'popup.html', 'popup.js', 'services.css', 'services.html',
-  'services.js', 'styles.css', 'tabs.js',
+  'services.js', 'glass.css', 'styles.css', 'tabs.js',
 ];
 const allowedFiles = new Set(REQUIRED_FILES);
 

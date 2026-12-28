@@ -23,6 +23,15 @@ export default async function pronunciation(page) {
   assert.match(await ipa.textContent(), /英.*ɛpɒk.*美.*ɛpək/);
   await app.locator('.alternative-example-translation').first().waitFor();
   await app.screenshot({ path: 'output/playwright/epoch.png', fullPage: true });
+  for (const width of [320, 390, 768]) {
+    await app.setViewportSize({ width, height: 810 });
+    await app.evaluate(() => new Promise(requestAnimationFrame));
+    assert.ok(await app.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `查词页面在 ${width}px 出现横向溢出`);
+    const bounds = await ipa.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+    if (width === 390) await app.screenshot({ path: 'output/playwright/epoch-narrow.png', fullPage: true });
+  }
+  await app.setViewportSize({ width: 1440, height: 980 });
   await app.reload();
   await ipa.locator('span').nth(1).waitFor();
   await app.locator('#source-language').selectOption('fr');

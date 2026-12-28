@@ -127,11 +127,11 @@ main { padding: 28px 32px 16px; }
 .workspace-footer p { display: flex; align-items: center; gap: 7px; margin: 0; }
 .hint-dot { height: 5px; width: 5px; background: #82a7f7; border-radius: 50%; }
 .page-notice { margin-top: 14px; color: #ad5414; background: #fff4e8; border-radius: 5px; padding: 10px 14px; font-size: 13px; }
-.settings-dialog { position: fixed; inset: 0 0 0 auto; margin: 0; width: 430px; max-width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; color: #1f2329; box-shadow: -8px 0 40px #1f232916; }
-.settings-dialog::backdrop { background: #1f232943; }
-.settings-dialog[open] { animation: drawer-in .18s ease-out; }
-@keyframes drawer-in { from { opacity: .6; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
-#settings-form { display: flex; flex-direction: column; height: 100%; }
+.settings-dialog { position: fixed; inset: 0; margin: auto; width: min(500px, 94vw); max-width: none; max-height: 92dvh; padding: 0; border: 0; color: #1b2940; }
+.settings-dialog::backdrop { background: #20304a38; backdrop-filter: blur(6px); }
+.settings-dialog[open] { animation: dialog-in .24s ease-out; }
+@keyframes dialog-in { from { opacity: .6; transform: scale(.96) translateY(8px); } }
+#settings-form { display: flex; flex-direction: column; max-height: 91dvh; }
 .settings-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 28px 28px 22px; border-bottom: 1px solid #e8eaed; }
 .settings-header h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .settings-header p { margin: 8px 0 0; color: #8f959e; font-size: 12px; }
