@@ -1,4 +1,4 @@
-import { defaultSpeechSettings, normalizeSpeechSettings, TTS_PRESETS } from './speech-config.js';
+import { defaultSpeechSettings, normalizeSpeechSettings, TTS_PRESETS, DEEPSEEK_VOICES } from './speech-config.js';
 import { pageRpc } from './page-rpc.js';
 import { SystemSpeech } from './speech.js';
 import { icon } from './icons.js';
@@ -7,10 +7,21 @@ let drafts = defaultSpeechSettings(), provider = 'system', testing = false, play
 const native = new SystemSpeech(state => { if (state.status === 'error') status(state.message, true); });
 $('reveal-key').innerHTML = icon('eye');
 $('voice-mark').innerHTML = icon('speaker');
+for (const [id, name] of Object.entries(DEEPSEEK_VOICES)) $('deepseek-voice').add(new Option(name, id));
+async function showKeyStatus() {
+  if (provider !== 'deepseek') return;
+  const settings = await pageRpc('ct:settings-get').catch(() => null);
+  if (provider !== 'deepseek') return;
+  const ready = settings?.services.some(service => service.id === 'deepseek' && service.configured);
+  $('deepseek-hint').textContent = ready ? '已配置 DeepSeek Key，无需重复填写。' : '请先在翻译设置中选择 DeepSeek 并保存 Key。';
+  $('deepseek-settings').hidden = Boolean(ready);
+}
+window.addEventListener('focus', showKeyStatus);
 function status(message, error = false) { $('service-status').textContent = message; $('service-status').classList.toggle('error', error); }
 function readDraft() {
   const current = drafts.tts.providers[provider];
-  for (const field of ['key', 'baseURL', 'model', 'voice', 'protocol']) current[field] = $(field === 'baseURL' ? 'service-url' : `service-${field}`).value.trim();
+  if (provider === 'deepseek') current.voice = $('deepseek-voice').value;
+  else for (const field of ['key', 'baseURL', 'model', 'voice', 'protocol']) current[field] = $(field === 'baseURL' ? 'service-url' : `service-${field}`).value.trim();
   drafts.tts.speed = Number($('service-speed').value);
 }
 function render() {
@@ -22,7 +33,9 @@ function render() {
   for (const [value, label] of Object.entries({ openai: 'OpenAI Audio Speech', minimax: 'MiniMax 原生语音', elevenlabs: 'ElevenLabs' })) $('service-protocol').add(new Option(label, value));
   $('service-protocol').value = current.protocol;
   $('service-hint').textContent = preset.hint || '填写语音平台的账户凭据，模型和接口地址均可修改。';
-  $('cloud-fields').hidden = current.protocol === 'system';
+  $('cloud-fields').hidden = provider === 'system' || provider === 'deepseek';
+  $('deepseek-fields').hidden = provider !== 'deepseek';
+  if (provider === 'deepseek') { $('deepseek-voice').value = current.voice; showKeyStatus(); }
   $('protocol-field').hidden = provider !== 'custom';
   $('service-speed').value = drafts.tts.speed;
   $('speed-value').textContent = `${drafts.tts.speed.toFixed(1)}×`;
@@ -37,7 +50,10 @@ $('reveal-key').addEventListener('click', () => { $('service-key').type = $('ser
 $('service-speed').addEventListener('input', () => { $('speed-value').textContent = `${Number($('service-speed').value).toFixed(1)}×`; });
 $('service-form').addEventListener('submit', async event => {
   event.preventDefault(); readDraft(); stopTest();
-  try { await pageRpc('ct:voice-save', { settings: normalizeSpeechSettings(drafts) }); status('设置已保存，下一次朗读时生效。'); }
+  try {
+    await pageRpc('ct:voice-save', { settings: normalizeSpeechSettings(drafts) });
+    status('设置已保存，下一次朗读时生效。');
+  }
   catch (error) { status(error.message, true); }
 });
 $('test-service').addEventListener('click', async () => {

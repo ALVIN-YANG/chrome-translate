@@ -1,7 +1,9 @@
 // 沿用已有存储键，保留本机声音、接口和凭据。
 export const SPEECH_SETTINGS_KEY = 'selection-services-v1';
+export const DEEPSEEK_VOICES = { stella: '海星 · 女声', tide: '暗潮 · 男声' };
 export const TTS_PRESETS = {
   system: { name: '系统声音', protocol: 'system', baseURL: '', model: '', voice: '', hint: '本机朗读，无需 Key' },
+  deepseek: { name: 'DeepSeek', protocol: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: '', voice: 'stella', hint: '沿用翻译设置中的 DeepSeek Key，按字符计费。自动识别语种，语速由本机调节。' },
   minimax: { name: 'MiniMax', protocol: 'minimax', baseURL: 'https://api.minimaxi.com/v1', model: 'speech-2.8-turbo', voice: '', hint: '留空音色时按中英文选声音，也可填写自己的音色 ID' },
   openai: { name: 'OpenAI', protocol: 'openai', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini-tts', voice: 'coral' },
   elevenlabs: { name: 'ElevenLabs', protocol: 'elevenlabs', baseURL: 'https://api.elevenlabs.io/v1', model: 'eleven_multilingual_v2', voice: '21m00Tcm4TlvDq8ikWAM' },
@@ -15,6 +17,11 @@ export function normalizeSpeechSettings(raw) {
   const result = defaultSpeechSettings();
   if (Object.hasOwn(TTS_PRESETS, raw?.tts?.provider)) result.tts.provider = raw.tts.provider;
   for (const [id, fields] of Object.entries(result.tts.providers)) {
+    if (id === 'deepseek') {
+      const voice = raw?.tts?.providers?.deepseek?.voice;
+      if (typeof voice === 'string' && Object.hasOwn(DEEPSEEK_VOICES, voice)) fields.voice = voice;
+      continue;
+    }
     for (const field of Object.keys(fields)) {
       const value = raw?.tts?.providers?.[id]?.[field];
       if (typeof value === 'string' && value.length <= (field === 'key' ? 4096 : 512)) fields[field] = value.trim();
@@ -42,6 +49,11 @@ export function validateServiceURL(value) {
 export function selectedSpeechService(settings, translationSettings = {}) {
   const id = settings.tts.provider;
   const config = { ...settings.tts.providers[id] };
+  if (id === 'deepseek') {
+    const key = translationSettings.providers?.deepseek?.key;
+    if (!key) throw new Error('请先在翻译设置中保存 DeepSeek API Key。');
+    return { id, ...TTS_PRESETS.deepseek, voice: config.voice, key };
+  }
   if (!config.key && TTS_PRESETS[id].reuse) config.key = translationSettings.providers?.[TTS_PRESETS[id].reuse]?.key || '';
   if (config.protocol === 'system') return { id, name: TTS_PRESETS[id].name, ...config };
   config.baseURL = validateServiceURL(config.baseURL);

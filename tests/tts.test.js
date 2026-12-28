@@ -90,3 +90,31 @@ test('长段落朗读完整切分并只预取下一段，支持逐段完成与�
   await player.play({playId:'long',text,config:{id:'minimax'}});await tick();assert.equal(generated,2);
   FakeAudio.instances[0].end();await tick();assert.equal(generated,3);assert.equal(FakeAudio.instances.length,2);player.stop();
 });
+
+test('DeepSeek 只读取翻译 Key，请求固定语音地址并接收 WAV，错误不回显请求', async () => {
+  const settings = normalizeSpeechSettings({ tts: { provider: 'deepseek', providers: {
+    deepseek: { key: 'ignored', baseURL: 'https://other.test', protocol: 'openai', voice: 'tide' },
+  } } });
+  assert.throws(() => selectedSpeechService(settings), /翻译设置/);
+  const translation = { provider: 'microsoft', providers: { deepseek: { key: 'test-key' } } };
+  const config = selectedSpeechService(settings, translation);
+  assert.equal(settings.tts.providers.deepseek.key, '');
+  assert.deepEqual(publicSpeechSettings(settings, translation), { provider: 'deepseek', name: 'DeepSeek', speed: 1, configured: true });
+  const job = { text: 'Hello', config, speed: 1.2 };
+  const blob = await synthesize({ ...job, fetcher: async (url, options) => {
+    assert.equal(url, 'https://api.deepseek.com/v1/tools/tts');
+    assert.equal(options.headers.Authorization, 'Bearer test-key');
+    assert.equal(options.redirect, 'error');
+    assert.deepEqual(JSON.parse(options.body), { text: 'Hello', format: 'wav', voice_id: 'tide', filter_markdown: false });
+    return new Response('RIFF0000WAVE' + '0'.repeat(40), { headers: { 'content-type': 'audio/wav' } });
+  } });
+  assert.equal(blob.type, 'audio/wav');
+  for (const [status, error] of [[200, /未完成请求/], [401, /拒绝授权/], [429, /过于频繁/], [504, /超时/]]) {
+    await assert.rejects(synthesize({ ...job, fetcher: async () => new Response('test-key', { status, headers: { 'content-type': 'audio/wav' } }) }),
+      e => error.test(e.message) && !e.message.includes('test-key'));
+  }
+  const player = createAudioPlayer({ AudioClass: FakeAudio, generate: async () => blob });
+  await player.play(job);
+  assert.equal(FakeAudio.instances.at(-1).playbackRate, 1.2);
+  player.stop();
+});

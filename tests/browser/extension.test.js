@@ -10,6 +10,7 @@ import { startFixtureServer } from './fixture-server.js';
 import workspace from '../../scripts/browser-workspace-smoke.mjs';
 import sourceInput from '../../scripts/browser-source-input-smoke.mjs';
 import webpage from '../../scripts/browser-page-smoke.mjs';
+import deepseekSpeech from '../../scripts/browser-deepseek-speech.mjs';
 import speech from '../../scripts/browser-cloud-speech-smoke.mjs';
 import pageCSP from '../../scripts/browser-page-csp-smoke.mjs';
 import manifestCSP from '../../scripts/browser-manifest-csp-smoke.mjs';
@@ -46,6 +47,7 @@ for (const [name, scenario, entry] of [
   ['free-providers', freeProviders, 'index.html'],
   ['webpage', webpage, 'article.html'],
   ['floating-entry', floatingEntry, 'article.html'],
+  ['deepseek-speech', deepseekSpeech, 'article.html'],
   ['speech', speech, 'article.html'],
   ['page-csp', pageCSP, 'article.html'],
   ['manifest-csp', manifestCSP, 'article.html'],

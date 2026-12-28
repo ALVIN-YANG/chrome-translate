@@ -3,7 +3,7 @@ import { loadSettings, updateSettings, SETTINGS_KEY } from './settings.js';
 import { translate, translateMicrosoftBatch } from './providers.js';
 import { safeSettings, validateTranslationMessage, isPageSender } from './page-protocol.js';
 import { dictionaryUrl } from './dictionary.js';
-import { SPEECH_SETTINGS_KEY, loadSpeechSettings, saveSpeechSettings, publicSpeechSettings } from './speech-config.js';
+import { SPEECH_SETTINGS_KEY, loadSpeechSettings, saveSpeechSettings, publicSpeechSettings, selectedSpeechService } from './speech-config.js';
 import { speechMessage, stopSpeechForTab } from './cloud-speech-worker.js';
 import { FLOATING_POSITION_KEY, normalizeFloatingPosition } from './floating-button.js';
 
@@ -22,7 +22,11 @@ async function handle(message, sender) {
   if (/^ct:(speech-|audio-)/.test(message.type)) return speechMessage(message, sender, { trusted: extensionSender, pageSender });
   if (message.type === 'ct:voice-public') return publicSpeechSettings(await loadSpeechSettings(), await loadSettings());
   if (message.type === 'ct:voice-load' && extensionSender) return loadSpeechSettings();
-  if (message.type === 'ct:voice-save' && extensionSender) { await saveSpeechSettings(message.settings); return publicSpeechSettings(await loadSpeechSettings(), await loadSettings()); }
+  if (message.type === 'ct:voice-save' && extensionSender) {
+    const translation = await loadSettings();
+    if (message.settings?.tts?.provider === 'deepseek') selectedSpeechService(message.settings, translation);
+    return publicSpeechSettings(await saveSpeechSettings(message.settings), translation);
+  }
   if (message.type === 'ct:voice-open') { await chrome.tabs.create({ url: chrome.runtime.getURL('services.html') }); return {}; }
   if (message.type === 'ct:settings-get') return { ...safeSettings(await loadSettings()), speech: publicSpeechSettings(await loadSpeechSettings(), await loadSettings()) };
   if (message.type === 'ct:floating-position-get') return normalizeFloatingPosition((await chrome.storage.local.get(FLOATING_POSITION_KEY))[FLOATING_POSITION_KEY]);

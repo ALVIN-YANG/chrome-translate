@@ -45,7 +45,9 @@
 
 从工具栏菜单、独立翻译页或划词译文浮层打开 **「朗读声音设置」**。声音与翻译服务独立选择，可修改 API Key、基础地址、模型、音色 ID 和语速，并直接试听。
 
-支持**系统声音、MiniMax、OpenAI、ElevenLabs、硅基流动**，以及使用 OpenAI Audio Speech、MiniMax 或 ElevenLabs 协议的自定义语音服务。默认系统声音无需 Key。硅基流动语音可沿用翻译设置中的同平台 Key，也可单独填写。
+支持**系统声音、DeepSeek、MiniMax、OpenAI、ElevenLabs、硅基流动**，以及使用 OpenAI Audio Speech、MiniMax 或 ElevenLabs 协议的自定义语音服务。默认系统声音无需 Key。硅基流动语音可沿用翻译设置中的同平台 Key，也可单独填写。
+
+在翻译页「设置」选择 DeepSeek 并保存 API Key。在「朗读声音」选 **DeepSeek**，选择海星（女声）或暗潮（男声），试听并保存即可。无需重复填写 Key，也可以在使用其他翻译服务时朗读。[DeepSeek 语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts/)按字符计费，自动识别语种，插件在播放时调节语速。
 
 使用 MiniMax 温润男声：选择 **MiniMax**，填写 API Key，模型使用 `speech-2.8-turbo`，音色 ID 填 `Chinese (Mandarin)_Gentleman`。点击「试听声音」确认后保存。所选原文、译文和例句都会使用这个声音。音色留空时按中英文自动选择，也可填写平台上自己的音色 ID。
 
@@ -141,7 +143,7 @@ npm run dev
 
 打开 `http://127.0.0.1:4173` 可预览独立页；划词和网页翻译需要加载真实扩展。网页预览中的 Key 只保留在当前页面内存，刷新即清除。
 
-模型翻译与云端语音使用 [AI SDK](https://ai-sdk.dev/docs/introduction) 及其官方 provider，MiniMax TTS 使用 SpeechModelV4 适配器；微软与百度使用各自协议。定位使用 [Floating UI](https://floating-ui.com/)，图标使用 [Lucide](https://lucide.dev/)。
+模型翻译与云端语音使用 [AI SDK](https://ai-sdk.dev/docs/introduction) 及其官方 provider，MiniMax TTS 使用 SpeechModelV4 适配器；DeepSeek 朗读、微软与百度翻译使用各自协议。定位使用 [Floating UI](https://floating-ui.com/)，图标使用 [Lucide](https://lucide.dev/)。
 
 ## 贡献与许可
 
