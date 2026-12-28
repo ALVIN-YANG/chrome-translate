@@ -1,6 +1,6 @@
 <h1 align="center"><img src="public/icons/128.png" width="36" alt="翻译插件图标" align="absmiddle"> Chrome Translate</h1>
 
-<p align="center"><strong>双语读网页，划词查音标、听发音。</strong><br>支持 15 种语言，翻译和朗读默认无需 Key。</p>
+<p align="center"><strong>粘贴文本即译，划词查音标，双语读网页。</strong><br>支持 15 种语言，翻译和朗读默认无需 Key。</p>
 
 <p align="center">
   <a href="README.en.md">English</a> ·
@@ -10,9 +10,11 @@
   <a href="docs/免费模型说明.md">免费方案</a>
 </p>
 
-[![英文文章「最初的星光」下方逐段显示中文，选中 epoch 后出现翻译和朗读按钮](docs/assets/webpage.png)](docs/assets/webpage.png)
+<p align="center">
+  <a href="docs/assets/workspace.webp"><img src="docs/assets/workspace.webp" width="768" alt="独立翻译页查询 Epoch，左栏显示英美音标，右栏按语境列出词义、例句和朗读按钮"></a>
+</p>
 
-<p align="center"><sub>v0.9.1 实际界面 · 示例文章与预设译文 · 点击放大</sub></p>
+<p align="center"><sub><a href="#独立文本翻译">翻译主界面</a> · v0.9.1 · 预设译文 · 点击放大</sub></p>
 
 ## 安装
 
@@ -27,6 +29,10 @@
 
 ## 网页双语
 
+<p align="center">
+  <a href="docs/assets/webpage.webp"><img src="docs/assets/webpage.webp" width="640" alt="英文文章「最初的星光」下方逐段显示中文，选中 epoch 后出现翻译和朗读按钮"></a>
+</p>
+
 | 想做什么 | 操作 |
 | --- | --- |
 | 对照读正文 | 按 <kbd>Alt</kbd> + <kbd>A</kbd> 或点网页右侧的圆形按钮，再操作一次恢复原文 |
@@ -39,8 +45,8 @@
 选中 `epoch`，点「翻译」就能对比文章里的「纪元」和机器学习里的「训练轮次」。点「朗读」可以直接听原文。**仅选中文字不会发起请求。**
 
 <p align="center">
-  <a href="docs/assets/popup.png"><img src="docs/assets/popup.png" width="315" alt="网页翻译菜单，双语对照、引用线和 Shift 悬停已启用"></a>
-  <a href="docs/assets/selection.png"><img src="docs/assets/selection.png" width="379" alt="选中 epoch 后查到英美音标、纪元和训练轮次两种词义及双语例句"></a>
+  <a href="docs/assets/popup.webp"><img src="docs/assets/popup.webp" width="280" alt="网页翻译菜单，双语对照、引用线和 Shift 悬停已启用"></a>
+  <a href="docs/assets/selection.webp"><img src="docs/assets/selection.webp" width="338" alt="选中 epoch 后查到英美音标、纪元和训练轮次两种词义及双语例句"></a>
 </p>
 
 - **查读音**　英文单词的英式、美式音标来自内置的 [IPA Dict](https://github.com/open-dict-data/ipa-dict)。中译英时也会为收录的单词标注音标，查询音标无需联网。
@@ -62,7 +68,9 @@
 
 默认使用设备本地声音。要用 **DeepSeek**，在独立翻译页的「设置」保存一次 API Key，然后打开「朗读声音」，选择 DeepSeek。已有 Key 可直接复用，翻译仍可用其他服务。
 
-[![DeepSeek 朗读设置，中文用暗潮 1.0 倍速，英文用海星 0.9 倍速，可分别试听和清空本机缓存](docs/assets/voice-settings.png)](docs/assets/voice-settings.png)
+<p align="center">
+  <a href="docs/assets/voice-settings.webp"><img src="docs/assets/voice-settings.webp" width="520" alt="DeepSeek 朗读设置，中文用暗潮 1.0 倍速，英文用海星 0.9 倍速，可分别试听和清空本机缓存"></a>
+</p>
 
 - **分语言设置**　中文和英文可分别选海星（女声）或暗潮（男声），各自调节 0.5–2.0 倍语速。试听后保存，原文、译文、例句和划词都会按语言切换。其他语言沿用中文设置。
 - **流式播放**　收到首批音频即可开播。[DeepSeek 语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts/)按字符计费，首次试听也会计费。
@@ -88,8 +96,6 @@
 ## 独立文本翻译
 
 从工具栏点「打开翻译界面」，粘贴文本即可翻译。中文默认译为英文，其他语言默认译为中文。也可以在两栏顶部手动指定语言。
-
-[![独立翻译页查询 Epoch，左栏显示英美音标，右栏按语境列出词义、例句和朗读按钮](docs/assets/preview.png)](docs/assets/preview.png)
 
 输入法选字期间不会发送请求。原文可以先朗读，修改文字或切换语言会停止播放。新输入会取消旧请求，翻译失败时会标明并保留上次结果，仍可复制和朗读。
 
@@ -150,7 +156,7 @@ npm run dev
 
 打开 `http://127.0.0.1:4173` 可预览独立页。划词和网页翻译需要加载真实扩展。网页预览中的 Key 只保留在当前页面内存，刷新即清除。
 
-运行 `node scripts/readme-screenshots.mjs` 可从当前 `dist/` 更新中英文 README 的五张截图。脚本使用临时 Chromium 配置和固定响应，无需真实 Key。
+运行 `node scripts/readme-screenshots.mjs` 可从当前 `dist/` 生成中英文 README 共用的五张 WebP 截图。脚本使用临时 Chromium 配置和固定响应，无需真实 Key。
 
 模型翻译与云端语音使用 [AI SDK](https://ai-sdk.dev/docs/introduction) 及其官方 provider，MiniMax TTS 使用 SpeechModelV4 适配器。DeepSeek、智谱和腾讯云朗读以及微软与百度翻译使用各自协议。定位使用 [Floating UI](https://floating-ui.com/)，图标使用 [Lucide](https://lucide.dev/)。
 

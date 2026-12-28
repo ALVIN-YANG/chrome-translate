@@ -1,6 +1,6 @@
 // 只加载本地构建。文章和翻译返回值固定，截图中的控件、音标和排版均由扩展生成。
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -43,12 +43,26 @@ const article = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Orb
 const dist = resolve('dist');
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const context = await chromium.launchPersistentContext('', {
-  channel: 'chromium', headless: true, deviceScaleFactor: 1.5, reducedMotion: 'reduce',
+  channel: 'chromium', headless: true, deviceScaleFactor: 1, reducedMotion: 'reduce',
   viewport: { width: 860, height: 594 },
   args: ['--disable-gpu', `--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
 });
 context.setDefaultTimeout(8000);
-const shot = (target, name) => target.screenshot({ path: `docs/assets/${name}.png`, animations: 'disabled' });
+// 用 Chromium 自带的编码器压缩截图，无需另装图片工具。
+async function shot(page, name, region = page) {
+  const png = await region.screenshot({ animations: 'disabled' });
+  const webp = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return canvas.toDataURL('image/webp', 0.8).split(',')[1];
+  }, png.toString('base64'));
+  await writeFile(`docs/assets/${name}.webp`, Buffer.from(webp, 'base64'));
+}
 try {
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().version), version, '请先执行 npm run build');
@@ -88,7 +102,7 @@ try {
   await app.waitForFunction(() => !document.getElementById('translate').disabled);
   await app.locator('#hover').check();
   await app.mouse.move(0, 0);
-  await shot(app.locator('body'), 'popup');
+  await shot(app, 'popup', app.locator('body'));
 
   await settings('deepseek', false);
   await page.setViewportSize({ width: 434, height: 584 });
@@ -108,7 +122,8 @@ try {
   await app.locator('#source-text').fill('Epoch');
   await app.locator('#source-ipa span').nth(1).waitFor();
   await app.getByText('训练轮次', { exact: true }).waitFor();
-  await shot(app, 'preview');
+  await app.locator('#source-text').blur();
+  await shot(app, 'workspace');
   await app.setViewportSize({ width: 812, height: 900 });
   await open('services.html');
   await app.locator('#service-provider').selectOption('deepseek');

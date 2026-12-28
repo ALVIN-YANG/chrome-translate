@@ -1,18 +1,20 @@
 <h1 align="center"><img src="public/icons/128.png" width="36" alt="Translation extension icon" align="absmiddle"> Chrome Translate</h1>
 
-<p align="center"><strong>Read bilingually. Select a word to hear it.</strong><br>15 languages. No API key needed to start.</p>
+<p align="center"><strong>Translate text, look up pronunciations and read bilingual webpages.</strong><br>15 languages. No API key needed to start.</p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> ·
+  <a href="README.md">中文</a> ·
   <a href="#install">Install</a> ·
-  <a href="#bilingual-webpages">Webpages</a> ·
+  <a href="#bilingual-webpages">Web</a> ·
   <a href="#voices">Voices</a> ·
-  <a href="docs/免费模型说明.md">Free options</a>
+  <a href="docs/免费模型说明.md">Free&nbsp;options</a>
 </p>
 
-[![The first starlight with inline Chinese translations and the Translate and Listen controls above the selected word epoch](docs/assets/webpage.png)](docs/assets/webpage.png)
+<p align="center">
+  <a href="docs/assets/workspace.webp"><img src="docs/assets/workspace.webp" width="768" alt="Epoch in the text workspace with British and American IPA on the left and meanings, examples and playback controls on the right"></a>
+</p>
 
-<p align="center"><sub>v0.9.1 · Sample article and preset translations · Click to enlarge</sub></p>
+<p align="center"><sub><a href="#text-workspace-and-providers">Text workspace</a> · v0.9.1 · Preset translations · Click to enlarge</sub></p>
 
 ## Install
 
@@ -27,6 +29,10 @@ To update, replace or rebuild the files in the same folder, reload the extension
 
 ## Bilingual webpages
 
+<p align="center">
+  <a href="docs/assets/webpage.webp"><img src="docs/assets/webpage.webp" width="640" alt="The first starlight with inline Chinese translations and the Translate and Listen controls above the selected word epoch"></a>
+</p>
+
 | To do this | Use |
 | --- | --- |
 | Read an article in two languages | <kbd>Alt</kbd> + <kbd>A</kbd> or the round button on the page. Repeat to restore the original. |
@@ -39,8 +45,8 @@ To update, replace or rebuild the files in the same folder, reload the extension
 Select `epoch` and choose **翻译** to compare its meaning in astronomy with its use in machine learning. Choose **朗读** to hear the original directly. **Selecting text alone sends no request.**
 
 <p align="center">
-  <a href="docs/assets/popup.png"><img src="docs/assets/popup.png" width="315" alt="Toolbar with bilingual mode, quote styling and Shift-hover enabled"></a>
-  <a href="docs/assets/selection.png"><img src="docs/assets/selection.png" width="379" alt="Lookup for epoch with British and American IPA, two meanings and bilingual examples"></a>
+  <a href="docs/assets/popup.webp"><img src="docs/assets/popup.webp" width="280" alt="Toolbar with bilingual mode, quote styling and Shift-hover enabled"></a>
+  <a href="docs/assets/selection.webp"><img src="docs/assets/selection.webp" width="338" alt="Lookup for epoch with British and American IPA, two meanings and bilingual examples"></a>
 </p>
 
 - **Pronunciation.** The built-in [IPA Dict](https://github.com/open-dict-data/ipa-dict) supplies British and American IPA for English words, including English translation candidates. IPA lookup runs locally.
@@ -62,7 +68,9 @@ Only regular HTTP/HTTPS text pages are supported. PDFs, images, subtitles, subfr
 
 Local system voices are the default. For **DeepSeek**, save your API key once under **设置** in the text workspace, then choose DeepSeek in **朗读声音**. An existing translation key works automatically. You can keep another provider for translation.
 
-[![DeepSeek voice settings with Chinese Tide at 1.0×, English Stella at 0.9×, individual previews and a clear-cache button](docs/assets/voice-settings.png)](docs/assets/voice-settings.png)
+<p align="center">
+  <a href="docs/assets/voice-settings.webp"><img src="docs/assets/voice-settings.webp" width="520" alt="DeepSeek voice settings with Chinese Tide at 1.0×, English Stella at 0.9×, individual previews and a clear-cache button"></a>
+</p>
 
 - **Separate settings.** Choose Stella or Tide and a speed from 0.5× to 2.0× for each language. Preview and save. Originals, translations, examples and selections use the matching voice. Other languages use the Chinese settings.
 - **Streaming.** Playback begins as audio arrives. [DeepSeek speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character, including new voice previews.
@@ -88,8 +96,6 @@ Custom remote endpoints require HTTPS. Loopback services on `localhost` or `127.
 ## Text workspace and providers
 
 Choose **打开翻译界面** in the toolbar and paste text to translate. Chinese defaults to English. Other languages default to Chinese. Use the selectors above the two columns to override either language.
-
-[![Epoch in the text workspace with British and American IPA on the left and meanings, examples and playback controls on the right](docs/assets/preview.png)](docs/assets/preview.png)
 
 Translation waits for IME confirmation. Play the original before the translation arrives. Editing the input or switching languages stops playback. New input cancels old requests. If a translation fails, the previous result stays labeled and available for copying or playback.
 
@@ -139,7 +145,7 @@ The browser suite extracts the actual ZIP and loads it in isolated Chromium prof
 
 `npm run dev` opens a workspace preview at `http://127.0.0.1:4173`. Selection and webpage translation require the installed extension. Preview keys stay in current-page memory and clear on refresh.
 
-Run `node scripts/readme-screenshots.mjs` to refresh all five screenshots in both READMEs from the current `dist/`. It uses a temporary Chromium profile and preset responses without real credentials.
+Run `node scripts/readme-screenshots.mjs` to generate the five WebP screenshots shared by both READMEs from the current `dist/`. It uses a temporary Chromium profile and preset responses without real credentials.
 
 Model translation and cloud speech use [AI SDK](https://ai-sdk.dev/docs/introduction) providers plus a MiniMax SpeechModelV4 adapter. DeepSeek, Zhipu and Tencent Cloud speech use their native APIs, as do Microsoft and Baidu translation. Positioning uses [Floating UI](https://floating-ui.com/) and icons use [Lucide](https://lucide.dev/). Dependency licenses are included in the package.
 
