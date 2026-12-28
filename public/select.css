@@ -1,0 +1,77 @@
+/* 翻译页、弹窗和声音设置共用。保留原生 select 的键盘操作与表单行为。 */
+select:not([multiple]) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+  margin-inline: 0;
+  padding: 7px 12px;
+  border: 1px solid #c9d9ef;
+  border-radius: 12px;
+  color: #203958;
+  background-color: #ffffffcf;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 5px #203f7510;
+  cursor: pointer;
+  line-height: 1.45;
+  text-align: left;
+  text-indent: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (forced-colors: none) {
+  select:not([multiple]) {
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23445f89' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  select:enabled:hover { border-color: #92b3e5; background-color: #f8fbff }
+  select:is(:focus-visible, :open) {
+    outline: 2px solid #2c70e64d;
+    outline-offset: 2px;
+    border-color: #548dfa;
+    background-color: white;
+  }
+  select:disabled { cursor: default; opacity: .6 }
+  /* 新版 Chrome 允许直接修饰原生菜单，旧版本仍使用系统菜单。 */
+  @supports (appearance: base-select) {
+    select:not([multiple]), ::picker(select) { appearance: base-select }
+    select::picker-icon { display: none }
+    ::picker(select) {
+      box-sizing: border-box;
+      padding: 5px;
+      margin-block: 6px;
+      min-width: anchor-size(width);
+      max-width: calc(100vw - 16px);
+      max-height: min(300px, 62vh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      border: 1px solid #d3e0f2;
+      border-radius: 16px;
+      background: #f9fbfff7;
+      backdrop-filter: blur(24px) saturate(140%);
+      box-shadow: inset 0 1px 1px white, 0 6px 24px #163e7624, 0 2px 5px #163e760a;
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      color: #243b5e;
+      font: 400 14px/20px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      text-indent: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+    select option:checked { color: #1459cb; font-weight: 600; background: #e2edff }
+    select option::checkmark { order: 1; margin-left: auto; color: #2464df }
+    select option:hover { background: #edf3fc }
+    select option:focus-visible { outline: 2px solid #679df8; outline-offset: -2px }
+  }
+}
+.editor-header select:not([multiple]) { border-radius: 18px; background-color: #edf4ff; border-color: #d7e5f9; box-shadow: inset 0 1px 0 white }
+.editor-header select:enabled:hover, .editor-header select:open { background-color: #e3efff; border-color: #8cb4fa }
+.settings-shell select:not([multiple]), .settings-dialog select:not([multiple]) { min-height: 42px }

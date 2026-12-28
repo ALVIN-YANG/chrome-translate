@@ -1,12 +1,17 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网页翻译</title><link rel="stylesheet" href="popup.css"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网页翻译</title><link rel="stylesheet" href="popup.css">  <link rel="stylesheet" href="select.css">
+</head>
 <body>
 <header><img src="icons/32.png" alt="" width="28" height="28"><h1>网页翻译</h1><button id="settings" aria-label="服务设置" title="服务设置">设置</button></header>
 <main>
 <button id="open" class="workspace-link" type="button"><span data-icon="translate-entry"></span><span class="workspace-label">打开翻译界面</span><span data-icon="external"></span></button>
 <section>
 <div class="fields">
-  <label>翻译服务<select id="provider" aria-label="翻译服务"></select></label>
+  <label>翻译服务<span id="missing-key">未配置</span>
+    <select id="provider" aria-label="翻译服务">
+      <button type="button"><selectedcontent></selectedcontent></button>
+    </select>
+  </label>
   <label>网页译成<select id="target" aria-label="网页目标语言"></select></label>
 </div>
 <div class="reading">

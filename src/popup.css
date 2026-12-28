@@ -34,10 +34,16 @@ button:disabled { opacity: .54; cursor: default }
 svg { width: 17px; height: 17px }
 [data-icon=external] { color: #647fa6 }
 section { margin-top: 10px; padding: 13px; border-radius: 21px }
-.fields, .reading { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px }
-.fields label { font-size: 12px; color: #516583; text-indent: 5px }
-select { width: 100%; height: 36px; padding: 0 10px; color: #1a2c49; background: #ffffffce; border: 1px solid #dce5f4; font-size: 13px }
-.fields select { margin-top: 4px; display: block }
+.fields, .reading { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px }
+.fields label { min-width: 0; font-size: 12px; color: #516583; text-indent: 4px }
+select { width: 100%; height: 36px; font-size: 13px }
+.fields select { margin-top: 6px; display: block }
+#missing-key, #provider .missing { color: #925318; font-size: 11px; font-weight: 500 }
+#missing-key { display: none; margin-left: 6px }
+label:has(option:checked .missing) #missing-key { display: inline }
+#provider selectedcontent .missing { display: none }
+#provider > button { all: unset; display: block; width: 100%; min-width: 0 }
+#provider selectedcontent { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .reading { margin: 12px 0 }
 #mode { position: relative; border-radius: 20px; padding: 3px; background: #294d9010; box-shadow: inset 0 1px 3px #213b6012 }
 #mode::before {

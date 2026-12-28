@@ -76,7 +76,22 @@ export default async function floatingEntry(page) {
     assert.equal(await open.locator('[data-icon="translate-entry"] svg').innerHTML(), translationIcon, '菜单与悬浮入口使用同一翻译标识');
     const beforePages = await worker.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ['TAB'] })).filter(row => row.documentUrl.split(/[?#]/)[0] === chrome.runtime.getURL('index.html')).length);
     assert.equal(beforePages, 0);
+    await popup.setViewportSize({ width: 360, height: 600 });
     await popup.locator('body').screenshot({ path: 'output/playwright/floating-popup.png' });
+    const provider = popup.locator('#provider');
+    const original = await provider.inputValue();
+    await provider.click();
+    await popup.locator('#provider:open').waitFor();
+    await popup.screenshot({ path: 'output/playwright/popup-providers.png' });
+    await popup.keyboard.press('Escape');
+    await provider.selectOption('kimi');
+    await popup.locator('#missing-key').waitFor();
+    const spacing = await provider.evaluate(el => {
+      const text = el.querySelector('selectedcontent');
+      return { fits: text.scrollWidth <= text.clientWidth, right: el.getBoundingClientRect().right - text.getBoundingClientRect().right };
+    });
+    assert(spacing.fits && spacing.right >= 32, '最长服务名也需为下拉箭头保留独立空间');
+    await provider.selectOption(original);
     const created = context.waitForEvent('page'); await open.click();
     const workspace = await created; await workspace.waitForURL(indexURL);
     await workspace.getByRole('textbox', { name: '输入要翻译的文本' }).waitFor();
@@ -90,5 +105,5 @@ export default async function floatingEntry(page) {
     } finally { if (!again.isClosed()) await again.close(); }
     await workspace.close();
   } finally { if (!popup.isClosed()) await popup.close(); }
-  return { status: 'passed', mode: 'native-pointer-keyboard-and-extension-popup', checks: ['32px无阴影纯图标', '启停保持同一翻译图标', '菜单与悬浮图标一致', '点击区域不外扩', '拖动改变位置', '拖动不翻译', '拖动不滚屏或选择正文', '刷新恢复位置', '普通点击仍翻译', '开启时拖动不关闭或重发', '键盘Enter切换', '方向键移动', '窄窗口保持可见', '屏幕边缘限制', '菜单首项打开独立页', '重复打开复用原页'] };
+  return { status: 'passed', mode: 'native-pointer-keyboard-and-extension-popup', checks: ['32px无阴影纯图标', '启停保持同一翻译图标', '菜单与悬浮图标一致', '点击区域不外扩', '拖动改变位置', '拖动不翻译', '拖动不滚屏或选择正文', '刷新恢复位置', '普通点击仍翻译', '开启时拖动不关闭或重发', '键盘Enter切换', '方向键移动', '窄窗口保持可见', '屏幕边缘限制', '服务名和箭头间距', '菜单首项打开独立页', '重复打开复用原页'] };
 }

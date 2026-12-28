@@ -61,7 +61,7 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
 .editor-panel.result-panel { padding: 0 22px 18px }
 .editor-header { border-bottom: 1px solid #53678918 }
 .result-panel .editor-header { border-bottom: 1px solid #53678918; margin-bottom: 8px }
-.editor-header select { color: #223450 }
+
 #source-text { background: transparent; color: #16273f }
 #source-text::placeholder { color: #7788a3 }
 .panel-label, .character-count:not(.is-over-limit), .result-detail, .alternative-source, .workspace-footer { color: #61738e }
@@ -80,7 +80,7 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
 .settings-shell main, .settings-dialog { backdrop-filter: blur(28px) saturate(160%) }
 .settings-shell :is(.heading p, .field-hint, .section-title p, footer p, .page-footnote, .local-tag, .back),
 .settings-dialog :is(.field-help, .privacy-note, .settings-header p, .settings-footer > p) { color: #536785 }
-.settings-shell :is(select,input:not([type=range])), .field-select, .field-input { border-radius: 13px; border-color: #d3dfef; background: #ffffffbe }
+.settings-shell input:not([type=range]), .field-input { border-radius: 13px; border-color: #d3dfef; background: #ffffffbe }
 .settings-shell { font-size: 14px }
 @media (forced-colors: none) {
   .settings-shell input[type=range] { appearance: none; height: 26px; margin: 6px 0 0; background: none; cursor: pointer }
@@ -119,7 +119,6 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
   .provider-tabs::before { transition: none }
   .direction-banner { padding: 0 }
   .editor-header { flex-wrap: wrap; gap: 6px }
-  .editor-header select { padding-right: 8px }
   .settings-header, .settings-footer { padding-block: 15px }
 }
 @media (prefers-reduced-motion: reduce) {

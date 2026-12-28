@@ -46,7 +46,13 @@ async function command(scope) {
 async function initialize() {
   settings = await pageRpc('ct:settings-get');
   for (const service of settings.services) {
-    const option = new Option(`${service.name}${service.configured ? '' : '（未配置）'}`, service.id);
+    const option = new Option(service.name, service.id);
+    if (!service.configured) {
+      const badge = document.createElement('span');
+      badge.className = 'missing';
+      badge.textContent = '未配置';
+      option.append(badge);
+    }
     $('provider').add(option);
   }
   for (const [id, language] of Object.entries(LANGUAGES)) $('target').add(new Option(language.label, id));
