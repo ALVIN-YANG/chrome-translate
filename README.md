@@ -35,6 +35,8 @@
 
 [![划词操作条：翻译与朗读](docs/assets/selection-toolbar.png)](docs/assets/selection-toolbar.png)
 
+在独立页或划词浮层查询英文单词时，原词下方会显示英式、美式音标。中文译成英文单词时，音标跟随各条译法。音标来自扩展内置的 [IPA Dict](https://github.com/open-dict-data/ipa-dict)，只显示词表中收录的读音，不额外联网。独立词表及其许可见 [IPA_LICENSES.txt](public/IPA_LICENSES.txt)，其中英式词表沿用 GPL v3。
+
 例如，查询「回溯」时，可以同时参考算法名词 `backtracking`、动词 `backtrack`，以及追溯来源的 `trace back`。每项译法和例句都可单独朗读，例句优先使用目标语言。
 
 [![划词翻译：回溯的算法词义、例句、复制与朗读](docs/assets/selection.png)](docs/assets/selection.png)

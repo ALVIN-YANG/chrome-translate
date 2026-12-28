@@ -1,7 +1,10 @@
+import { bindProviderSettings } from './provider-settings.js';
+import { renderAlternatives as renderTermView } from './term-view.js';
+import { showPronunciation } from './pronunciation-view.js';
 import { TranslationController } from './controller.js';
 import { PROVIDERS, isConfigured, translate } from './providers.js';
 import { LANGUAGES, detectLanguage, normalizeLanguage, resolveDirection } from './language.js';
-import { defaultSettings, isExtension, loadSettings, normalizeSettings, providerChanges, updateSettings } from './settings.js';
+import { defaultSettings, isExtension, loadSettings, updateSettings } from './settings.js';
 import { buildTermEntries, resolveInputMode } from './terms.js';
 import { loadWorkspace, matchesWorkspace, saveWorkspace } from './workspace.js';
 import { UnifiedSpeech } from './unified-speech.js';
@@ -9,7 +12,6 @@ import { UnifiedSpeech } from './unified-speech.js';
 const $ = id => document.getElementById(id);
 const input = $('source-text');
 const result = $('result-text');
-const dialog = $('settings-dialog');
 // 主界面和设置使用同一服务列表，新增服务时不会遗漏其中一个入口。
 for (const [id, provider] of Object.entries(PROVIDERS)) {
   const button = document.createElement('button');
@@ -25,10 +27,6 @@ let settings = defaultSettings();
 let ready = false;
 let composing = false;
 let currentDirection;
-let drafts;
-let editingProvider;
-let testAbort;
-let testVersion = 0;
 let toastTimer;
 let copyVersion = 0;
 let currentMode = 'text';
@@ -84,6 +82,7 @@ function updateDirection() {
 }
 
 function renderSourceLanguage(detected) {
+  showPronunciation($('source-ipa'), input.value, composing ? null : currentDirection.detected);
   $('source-language').options[0].textContent = detected ? `自动识别 · ${LANGUAGES[detected].name}` : '自动识别';
 }
 
@@ -181,75 +180,7 @@ function renderTranslation(state) {
 }
 
 function renderAlternatives(translation) {
-  const terms = isTermDisplay();
-  result.hidden = terms;
-  $('alternatives-panel').hidden = !terms;
-  const candidates = terms ? buildTermEntries(translation) : [];
-  $('copy-result').querySelector('span').textContent = candidates.length > 1 ? '复制全部译法' : '复制译文';
-  if (!terms) { $('alternatives-list').replaceChildren(); $('alternatives-status').textContent = ''; $('dictionary-link').hidden = true; renderSpeech(speech.state); return; }
-  const target = translation.target;
-  const list = $('alternatives-list');
-  const existing = new Map([...list.children].map(row => [row.dataset.candidate, row]));
-  const retained = new Set();
-  $('dictionary-link').hidden = !translation.dictionaryUrl;
-  if (translation.dictionaryUrl) $('dictionary-link').href = translation.dictionaryUrl;
-  for (const candidate of candidates) {
-    const candidateKey = JSON.stringify([target, candidate.text, candidate.context || '', candidate.example || '', candidate.exampleLanguage || target, candidate.exampleTranslation || '', candidate.source || '', candidate.sourceUrl || '']);
-    if (existing.has(candidateKey)) { retained.add(existing.get(candidateKey)); continue; }
-    const row = document.createElement('article');
-    row.className = 'alternative-entry';
-    row.dataset.candidate = candidateKey;
-    const heading = document.createElement('div'); heading.className = 'alternative-heading';
-    const title = document.createElement('span'); title.className = 'alternative-text'; title.textContent = candidate.text;
-    title.lang = target; title.dir = target === 'ar' ? 'rtl' : 'auto';
-    const actions = document.createElement('div'); actions.className = 'alternative-actions';
-    const read = document.createElement('button');
-    read.type = 'button'; read.className = 'icon-button speech-button'; read.disabled = !speech.supported;
-    read.dataset.speechKey = `candidate:${candidate.text}`; read.dataset.speechLabel = candidate.text;
-    read.title = '按朗读声音设置朗读'; read.append(createIcon('speaker'));
-    read.addEventListener('click', () => toggleSpeech(candidate.text, read.dataset.speechKey, target));
-    const copy = document.createElement('button');
-    copy.type = 'button'; copy.className = 'icon-button'; copy.title = '复制此译法';
-    copy.setAttribute('aria-label', `复制 ${candidate.text}`); copy.append(createIcon('copy'));
-    copy.addEventListener('click', () => copyText(candidate.text));
-    actions.append(read, copy); heading.append(title, actions);
-    const context = document.createElement('span'); context.className = 'alternative-context'; context.textContent = candidate.context || '可选译法';
-    context.lang = 'zh-CN'; context.dir = 'auto';
-    row.append(heading, context);
-    if (candidate.example) {
-      const exampleLanguage = candidate.exampleLanguage || target;
-      const exampleRow = document.createElement('div'); exampleRow.className = 'alternative-example-row';
-      const example = document.createElement('span'); example.className = 'alternative-example'; example.textContent = `例：${candidate.example}`;
-      example.lang = exampleLanguage; example.dir = exampleLanguage === 'ar' ? 'rtl' : 'auto';
-      const readExample = document.createElement('button');
-      readExample.type = 'button'; readExample.className = 'icon-button speech-button example-speech'; readExample.disabled = !speech.supported;
-      readExample.dataset.speechKey = `example:${candidate.text}:${candidate.example}`;
-      readExample.dataset.speechLabel = candidate.text; readExample.dataset.speechKind = 'example';
-      readExample.title = '朗读例句'; readExample.append(createIcon('speaker'));
-      readExample.addEventListener('click', () => toggleSpeech(candidate.example, readExample.dataset.speechKey, exampleLanguage));
-      exampleRow.append(example, readExample); row.append(exampleRow);
-      if (candidate.exampleTranslation) {
-        const explanation = document.createElement('span'); explanation.className = 'alternative-example-translation'; explanation.textContent = candidate.exampleTranslation; row.append(explanation);
-        explanation.lang = target === 'zh' ? 'en' : 'zh-CN'; explanation.dir = 'auto';
-      }
-    }
-    if (candidate.source) {
-      const source = document.createElement('span'); source.className = 'alternative-source'; source.textContent = candidate.source; row.append(source);
-      source.lang = 'zh-CN'; source.dir = 'auto';
-    }
-    list.append(row); retained.add(row);
-  }
-  // 词典晚到只追加新词义，保留原有文本节点，避免打断选中复制。
-  for (const row of [...list.children]) if (!retained.has(row)) row.remove();
-  renderSpeech(speech.state);
-  const messages = {
-    loading: '正在查找词典候选…',
-    unavailable: '词典暂时不可用，已保留当前译文和可用的术语补充。',
-    empty: settings.provider === 'baidu' ? '当前服务只返回一项译文；可补充上下文，或切换其他服务查询词义。' : '当前只返回一项译文，可补充上下文进一步确定词义。',
-    ready: '',
-  };
-  $('alternatives-status').textContent = messages[translation.candidateStatus] || '';
-  if (!candidates.length && translation.candidateStatus === 'ready') $('alternatives-status').textContent = '当前只查到一个可靠译法，可以补充上下文进一步确定词义。';
+  renderTermView(translation, isTermDisplay(), { speech, renderSpeech, toggleSpeech, copyText, provider: settings.provider });
 }
 
 const controller = new TranslationController(renderTranslation, translate);
@@ -351,134 +282,12 @@ function renderSpeech(state) {
   $('speech-status').hidden = !$('speech-status').textContent;
 }
 
-function readDraft() {
-  if (!drafts || !editingProvider) return;
-  for (const field of PROVIDERS[editingProvider].fields) drafts[editingProvider][field.name] = $(`field-${field.name}`).value.trim();
-}
-
-function stopConnectionTest() {
-  testVersion++;
-  testAbort?.abort();
-  $('test-connection').disabled = false;
-  $('test-connection').textContent = '测试连接';
-}
-
-function connectionStatus(state, badge, message) {
-  $('connection-status').dataset.state = state;
-  $('connection-badge').textContent = badge;
-  $('connection-message').textContent = message;
-}
-
-function showCurrentConnection() {
-  if (isVerified(editingProvider, drafts[editingProvider])) connectionStatus('success', '已验证', '此配置已成功返回译文');
-  else if (!PROVIDERS[editingProvider].fields.length) connectionStatus('idle', '免配置', '可以直接翻译，也可以先测试连接');
-  else connectionStatus('idle', '待验证', '尚未验证此服务的翻译调用');
-}
-
-function createIcon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  svg.setAttribute('aria-hidden', 'true'); use.setAttribute('href', `#i-${name}`); svg.append(use); return svg;
-}
-
-function renderFields() {
-  const provider = PROVIDERS[editingProvider];
-  const keyless = !provider.fields.length;
-  $('service-description').textContent = provider.description;
-  $('service-link').hidden = !provider.url;
-  if (provider.url) {
-    $('service-link').href = provider.url;
-    $('service-link').querySelector('span').textContent = provider.link;
-  } else $('service-link').removeAttribute('href');
-  document.querySelector('.privacy-note').hidden = keyless;
-  $('save-settings').textContent = keyless ? '完成' : '保存配置';
-  $('connection-hint').textContent = keyless ? '测试连接会发送一次“Hello”翻译请求，无需账号或 Key。' : '测试连接会发送一次“Hello”翻译请求，并使用对应服务额度。';
-  $('service-fields').replaceChildren();
-  for (const field of provider.fields) {
-    const group = document.createElement('div');
-    const label = document.createElement('label');
-    label.className = 'field-label'; label.htmlFor = `field-${field.name}`; label.textContent = field.label;
-    const wrap = document.createElement('div');
-    const fieldInput = document.createElement('input');
-    fieldInput.id = `field-${field.name}`; fieldInput.name = field.name;
-    fieldInput.className = 'field-input'; fieldInput.type = field.secret ? 'password' : 'text';
-    fieldInput.autocomplete = 'off'; fieldInput.spellcheck = false;
-    fieldInput.setAttribute('autocapitalize', 'off');
-    fieldInput.placeholder = field.placeholder; fieldInput.value = drafts[editingProvider][field.name];
-    fieldInput.maxLength = field.name === 'model' || field.name === 'region' ? 128 : 2048;
-    wrap.append(fieldInput);
-    if (field.secret) {
-      wrap.className = 'input-wrap';
-      const show = document.createElement('button');
-      show.type = 'button'; show.className = 'icon-button'; show.setAttribute('aria-label', `显示${field.label}`); show.setAttribute('aria-pressed', 'false');
-      show.append(createIcon('eye'));
-      show.addEventListener('click', () => {
-        const visible = fieldInput.type === 'password';
-        fieldInput.type = visible ? 'text' : 'password';
-        show.setAttribute('aria-label', `${visible ? '隐藏' : '显示'}${field.label}`); show.setAttribute('aria-pressed', String(visible));
-      });
-      wrap.append(show);
-    }
-    group.append(label, wrap);
-    if (field.help) {
-      const help = document.createElement('p'); help.className = 'field-help'; help.id = `help-${field.name}`; help.textContent = field.help;
-      fieldInput.setAttribute('aria-describedby', help.id); group.append(help);
-    }
-    $('service-fields').append(group);
-  }
-  showCurrentConnection();
-}
-
-function openSettings() {
-  if (!ready || dialog.open) return;
-  drafts = structuredClone(settings.providers);
-  editingProvider = settings.provider;
-  $('settings-provider').value = editingProvider;
-  renderFields(); dialog.showModal();
-}
-for (const id of ['open-settings', 'config-shortcut', 'error-settings']) $(id).addEventListener('click', openSettings);
-$('close-settings').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => { if (event.target === dialog && event.offsetX < 0) dialog.close(); });
-dialog.addEventListener('close', () => {
-  stopConnectionTest(); drafts = null; $('service-fields').replaceChildren();
-  if (location.hash === '#settings') history.replaceState(null, '', location.pathname);
-});
-$('settings-provider').addEventListener('change', () => {
-  stopConnectionTest(); readDraft(); editingProvider = $('settings-provider').value; renderFields();
-});
-$('service-fields').addEventListener('input', () => { stopConnectionTest(); readDraft(); showCurrentConnection(); });
-$('test-connection').addEventListener('click', async () => {
-  readDraft(); stopConnectionTest();
-  const version = testVersion;
-  const provider = editingProvider;
-  const config = structuredClone(drafts[provider]);
-  testAbort = new AbortController();
-  const signal = testAbort.signal;
-  $('test-connection').disabled = true; $('test-connection').textContent = '测试中…';
-  connectionStatus('loading', '测试中', '正在发送测试文本并等待译文');
-  try {
-    await translate({ provider, config, text: 'Hello', from: 'en', to: 'zh', signal, timeoutMs: 30000 });
-    if (version !== testVersion) return;
-    verified.set(provider, signature(config));
-    connectionStatus('success', '已验证', PROVIDERS[provider].fields.length ? '测试翻译成功；保存后可使用这份配置' : '测试翻译成功，可直接使用');
-  } catch (error) {
-    if (version !== testVersion || signal.aborted) return;
-    connectionStatus('error', '未通过', error.message || '连接未完成，请检查配置后重试。');
-  } finally {
-    if (version === testVersion) { $('test-connection').disabled = false; $('test-connection').textContent = '测试连接'; }
-  }
-});
-$('settings-form').addEventListener('submit', async event => {
-  event.preventDefault(); readDraft(); stopConnectionTest();
-  const next = normalizeSettings({ provider: settings.provider, providers: drafts });
-  $('save-settings').disabled = true;
-  try {
-    const saved = await persist({ providers: providerChanges(settings.providers, next.providers) });
-    // 保存凭据不改变此标签页正在使用的服务，避免把原文改发到另一服务。
+const { openSettings, stopConnectionTest } = bindProviderSettings({
+  getSettings: () => ready ? settings : null, persist, verified, isVerified,
+  onSaved(saved) {
     settings = { ...saved, provider: settings.provider };
-    renderProvider(); dialog.close(); notice(''); toast('配置已保存'); translateInput();
-  } catch { connectionStatus('error', '未保存', '无法保存配置，请检查浏览器存储后重试。'); }
-  finally { $('save-settings').disabled = false; }
+    renderProvider(); notice(''); toast('配置已保存'); translateInput();
+  },
 });
 
 window.addEventListener('pagehide', () => { leaving = true; speech.stop(); controller.reset(); stopConnectionTest(); });

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
 
 export const REQUIRED_FILES = [
+  'IPA_LICENSES.txt', 'en_UK.txt.gz', 'en_US.txt.gz',
   'LICENSE', 'THIRD_PARTY_LICENSES.txt', 'app.js', 'background.js', 'content.js',
   'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png',
   'index.html', 'manifest.json', 'offscreen.html', 'offscreen.js',

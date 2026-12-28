@@ -1,3 +1,5 @@
+import { renderSelection } from './selection-view.js';
+import { showPronunciation } from './pronunciation-view.js';
 import css from './page.css';
 import { pageRpc } from './page-rpc.js';
 import { PageTranslation } from './page-translation.js';
@@ -27,7 +29,7 @@ async function initialize() {
     </div>
     <section class="panel" role="dialog" aria-label="划词翻译" hidden>
       <div class="toolbar"><span class="brand"></span><button class="read-all" aria-label="朗读译文"></button><button class="copy-all" aria-label="复制译文"></button><button class="voice-settings" aria-label="朗读声音设置" title="朗读声音设置">${icon('settings')}</button><button class="close" aria-label="关闭划词翻译"></button></div>
-      <div class="source" dir="auto"></div><div class="status" role="status"></div><div class="result" dir="auto"></div>
+      <div class="source" dir="auto"></div><div class="source-ipa phonetics"></div><div class="status" role="status"></div><div class="result" dir="auto"></div>
       <div class="panel-footer"><button class="retry" hidden>重试</button><button class="open-page">打开独立翻译页</button></div><p class="note">中文自动译英文，其他语言译中文 · Esc 关闭</p>
     </section>
     <aside class="page-note" hidden><p class="page-message" role="status"></p><button class="page-retry">重试</button><button class="page-all">翻译整个页面</button><button class="page-stop">显示原文</button></aside>
@@ -66,43 +68,13 @@ async function initialize() {
     if (speech.state.key === key && ['loading', 'speaking', 'paused'].includes(speech.state.status)) speech.stop();
     else speech.speak(text, language, key);
   }
-  function control(label, action, type = 'speaker', key) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.innerHTML = icon(type);
-    button.setAttribute('aria-label', label);
-    if (key) { button.dataset.speech = key; button.dataset.label = label; }
-    button.addEventListener('click', event => { if (event.isTrusted) action(event); });
-    return button;
-  }
   function renderResult(result, request) {
     displayed = { result, request };
-    const container = $('.result');
-    container.lang = result.target;
-    container.replaceChildren();
-    $('.read-all').disabled = false;
-    $('.copy-all').disabled = false;
-    if (request.mode !== 'term') { container.textContent = result.text; return; }
-    const entries = buildTermEntries(result);
-    entries.forEach((entry, index) => {
-      const row = document.createElement('div'); row.className = 'entry';
-      const line = document.createElement('div'); line.className = 'entry-line';
-      const text = document.createElement('span'); text.className = 'entry-text'; text.dir = 'auto'; text.textContent = entry.text;
-      const key = `term-${index}`;
-      line.append(text, control(`朗读 ${entry.text}`, () => read(entry.text, result.target, key), 'speaker', key), control(`复制 ${entry.text}`, () => copy(entry.text), 'copy'));
-      row.append(line);
-      if (entry.context) { const context = document.createElement('div'); context.className = 'context'; context.textContent = entry.context; row.append(context); }
-      if (entry.example) {
-        const example = document.createElement('div'); example.className = 'example';
-        const text = document.createElement('span'); text.className = 'example-text'; text.dir = 'auto'; text.textContent = entry.example;
-        const key = `example-${index}`;
-        example.append(text, control('朗读例句', () => read(entry.example, entry.exampleLanguage || detectLanguage(entry.example) || result.target, key), 'speaker', key));
-        row.append(example);
-        if (entry.exampleTranslation) { const translation = document.createElement('div'); translation.className = 'example-translation'; translation.textContent = entry.exampleTranslation; row.append(translation); }
-      }
-      container.append(row);
-    });
+    renderSelection($, result, request, { read, copy });
   }
+  new ResizeObserver(() => {
+    if (!$('.panel').hidden) place($('.panel'), selected?.rect);
+  }).observe($('.panel'));
   const controller = new TranslationController(state => {
     $('.retry').hidden = state.status !== 'error';
     $('.status').classList.toggle('error', state.status === 'error');
@@ -185,6 +157,7 @@ async function initialize() {
     $('.close').focus({ preventScroll: true });
     $('.brand').textContent = settings.services.find(service => service.id === settings.provider)?.name || '翻译';
     $('.source').textContent = selected.text;
+    showPronunciation($('.source-ipa'), selected.text, detectLanguage(selected.text));
     if (displayed?.request.text === selected.text && displayed.request.provider === settings.provider) { renderResult(displayed.result, displayed.request); return; }
     $('.result').replaceChildren();
     $('.read-all').disabled = true; $('.copy-all').disabled = true;

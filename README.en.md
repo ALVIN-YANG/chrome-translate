@@ -28,6 +28,8 @@ To update, replace files in the same folder, reload the extension in Chrome's ex
 
 ## Select, translate, listen
 
+Single English words in the workspace and selection popup include available British and American IPA pronunciations, including English translation candidates. The extension reads [IPA Dict](https://github.com/open-dict-data/ipa-dict) locally. The separate UK wordlist is covered by GPL v3. See [dataset licenses](public/IPA_LICENSES.txt).
+
 Selecting text shows two actions: **翻译** (Translate) and **朗读** (Read aloud). Selection alone sends no requests.
 
 - Translation detects the source language. Chinese defaults to English; other languages default to Chinese. Words can show several meanings, contexts, and examples. Sentences and passages normally have one translation.

@@ -1,3 +1,4 @@
+import { lookupPronunciation } from './pronunciation.js';
 import { createTranslationTabOpener } from '../public/tabs.js';
 import { loadSettings, updateSettings, SETTINGS_KEY } from './settings.js';
 import { translate, translateMicrosoftBatch } from './providers.js';
@@ -20,6 +21,7 @@ async function handle(message, sender) {
   const extensionSender = trusted(sender);
   if (!pageSender && !extensionSender) throw new Error('不支持当前页面。');
   if (/^ct:(speech-|audio-)/.test(message.type)) return speechMessage(message, sender, { trusted: extensionSender, pageSender });
+  if (message.type === 'ct:pronunciation') return lookupPronunciation(message.word);
   if (message.type === 'ct:voice-public') return publicSpeechSettings(await loadSpeechSettings(), await loadSettings());
   if (message.type === 'ct:voice-load' && extensionSender) return loadSpeechSettings();
   if (message.type === 'ct:voice-save' && extensionSender) {
