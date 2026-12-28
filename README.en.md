@@ -1,105 +1,105 @@
-# Chrome Translate
+<h1 align="center"><img src="public/icons/128.png" width="36" alt="Translation extension icon" align="absmiddle"> Chrome Translate</h1>
 
-[简体中文](README.md) · English
+<p align="center"><strong>Read bilingually. Select a word to hear it.</strong><br>15 languages. No API key needed to start.</p>
 
-[![Checks](https://img.shields.io/github/actions/workflow/status/ALVIN-YANG/chrome-translate/check.yml?branch=main&label=check)](https://github.com/ALVIN-YANG/chrome-translate/actions/workflows/check.yml)
-[![Latest release](https://img.shields.io/github/v/release/ALVIN-YANG/chrome-translate)](https://github.com/ALVIN-YANG/chrome-translate/releases/latest)
-[![MIT License](https://img.shields.io/github/license/ALVIN-YANG/chrome-translate)](LICENSE)
+<p align="center">
+  <a href="README.md">简体中文</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#bilingual-webpages">Webpages</a> ·
+  <a href="#voices">Voices</a> ·
+  <a href="docs/免费模型说明.md">Free options</a>
+</p>
 
-Select text to **translate it or read it aloud**. This Chrome extension also provides bilingual webpages and a text workspace, with 15 translation languages and your choice of translation and speech services.
+[![The first starlight with inline Chinese translations and the Translate and Listen controls above the selected word epoch](docs/assets/webpage.png)](docs/assets/webpage.png)
 
-**Microsoft translation and local system speech need no API key.** Cloud voices are optional.
-
-**[Download](https://github.com/ALVIN-YANG/chrome-translate/releases/latest)** · [Install](#install) · [Voices](#voices) · [Report an issue](https://github.com/ALVIN-YANG/chrome-translate/issues/new/choose)
+<p align="center"><sub>v0.9.0 · Sample article and preset translations · Click to enlarge</sub></p>
 
 ## Install
 
-Requires Chrome 120+. Release packages need no Node.js or developer account.
+Requires **Chrome 120 or later**. Microsoft translation and local system voices are enabled by default.
 
-1. Download `translate-chrome-*.zip` from [Releases](https://github.com/ALVIN-YANG/chrome-translate/releases/latest) and extract it to a permanent folder.
-2. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
-3. Select the folder directly containing `manifest.json`.
-4. Open **翻译 · 多语言** from Chrome's extensions menu. Choose the first item, **打开翻译界面** (Open translation workspace), and paste `Hello, world.`.
-5. Refresh already-open webpages to enable selection translation, speech, and bilingual reading. Pin the extension if desired.
+- **Download a build.** Extract `translate-chrome-*.zip` from [Releases](https://github.com/ALVIN-YANG/chrome-translate/releases/latest) into a permanent folder. For the IPA and DeepSeek voice features shown here, choose v0.9.0 or later. If unavailable, build from source below.
+- **Build the current code.** With Node.js 22 or later, run `npm ci` and `npm run build` at the repository root. Load the resulting `dist/` directory. GitHub’s “Code → Download ZIP” provides the source.
 
-Use the Release package for installation. **Code → Download ZIP** and **Source code** contain source that needs a build.
+Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder directly containing `manifest.json`. Refresh an English article and press <kbd>Alt</kbd> + <kbd>A</kbd>. On macOS, use <kbd>Option</kbd> for <kbd>Alt</kbd>.
 
-To update, replace files in the same folder, reload the extension in Chrome's extension manager, then refresh the workspace and webpages. Keep the installation folder in place.
-
-## Select, translate, listen
-
-Single English words in the workspace and selection popup include available British and American IPA pronunciations, including English translation candidates. The extension reads [IPA Dict](https://github.com/open-dict-data/ipa-dict) locally. The separate UK wordlist is covered by GPL v3. See [dataset licenses](public/IPA_LICENSES.txt).
-
-Selecting text shows two actions: **翻译** (Translate) and **朗读** (Read aloud). Selection alone sends no requests.
-
-- Translation detects the source language. Chinese defaults to English; other languages default to Chinese. Words can show several meanings, contexts, and examples. Sentences and passages normally have one translation.
-- Read aloud speaks the selected original text. Use the playback bar to pause, resume, or stop. Esc also stops playback. Long passages are split into segments.
-
-![Selection toolbar: translate and read aloud](docs/assets/selection-toolbar.png)
-
-Translations remain selectable and copyable. Each meaning and example has a speech control. For example, “回溯” can include `backtracking`, `backtrack`, and `trace back`, with their contexts. Press Esc or click outside to close. A context-menu action also opens selection translation.
-
-![Selection translation with meanings and examples](docs/assets/selection.png)
-
-## Voices
-
-Open **朗读声音设置** (Voice settings) from the toolbar menu, workspace, or selection translation panel. Speech settings are independent of translation settings. Edit the API key, base URL, model, voice ID, and speed, then preview the voice.
-
-Supported services: **local system voices, DeepSeek, Zhipu GLM-TTS, Tencent Cloud, MiniMax, SiliconFlow, OpenAI, ElevenLabs**, and custom endpoints using OpenAI Audio Speech, MiniMax, or ElevenLabs protocols. Local system speech is the default. SiliconFlow speech can reuse its translation key.
-
-Save your DeepSeek key in translation settings, then select **DeepSeek** in voice settings. Choose Stella or Tide and a speed from 0.5× to 2.0× separately for Chinese and English. Preview each voice and save. Other languages use the Chinese voice and speed. Translation can use another service.
-
-[DeepSeek speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character. Playback starts as audio arrives. Replaying the same text with the same key, voice and language uses the local audio cache when available, even after a speed change. The cache holds up to 32 MiB for seven days and can be cleared in voice settings.
-
-**Zhipu GLM-TTS** reuses the Zhipu translation API key and offers seven voices. Check your account for speech fees before previewing.
-
-**Tencent Cloud** offers four Chinese voices and switches to WeJack for English. Activate speech synthesis in the [console](https://console.cloud.tencent.com/tts) and claim the [free allowance](https://cloud.tencent.com/document/product/1073/34112) for basic and premium voices. Each account can claim 8 million characters once, valid for three months. Charges may apply once the allowance expires or runs out. Enter a SecretId and SecretKey from a sub-account limited to speech synthesis.
-
-For MiniMax's gentle male voice, choose **MiniMax**, enter your key, use model `speech-2.8-turbo`, and set the voice ID to `Chinese (Mandarin)_Gentleman`. Preview and save. This voice is then used for selected originals, translations, and examples. An empty MiniMax voice ID selects a Chinese or English voice automatically; your own platform voice IDs are also supported.
-
-![MiniMax voice settings](docs/assets/voice-settings.png)
-
-*These selection and voice screenshots come from the running extension with fixture credentials, controlled translation responses, and a local test tone.*
-
-Custom remote endpoints require HTTPS. Loopback services can use HTTP on `localhost` or `127.0.0.1`. Enter the base URL without credentials, query parameters, or fragments; the extension appends the API path and rejects redirects.
-
-System speech selects device-local voices. Translation language support does not guarantee that a matching system voice is installed. Cloud voice availability, permissions, quotas, and billing depend on your provider account.
+To update, replace or rebuild the files in the same folder, reload the extension, then refresh the workspace and webpages. Keep the folder in place.
 
 ## Bilingual webpages
 
-Use **翻译当前网页** in the toolbar menu, the floating shortcut, the context menu, or **Alt+A**. Translations appear below the originals. Repeat the action to restore the page. On macOS, use Option for Alt.
+| To do this | Use |
+| --- | --- |
+| Read an article in two languages | <kbd>Alt</kbd> + <kbd>A</kbd> or the round button on the page. Repeat to restore the original. |
+| Read one paragraph | Enable Shift-hover in the menu. With page translation off, hold <kbd>Shift</kbd> over a paragraph. Release to dismiss. |
+| Include navigation and sidebars | <kbd>Alt</kbd> + <kbd>W</kbd> or **翻译整个页面** in the menu. |
+| Hide the original | Switch between **双语对照** (bilingual) and **仅译文** (translation only). Choose plain, highlight, underline or quote styling. |
 
-Choose bilingual or translation-only reading and a plain, highlighted, underlined or quoted translation style in the popup. Changing the display reuses existing results. Translation-only mode collapses simple paragraphs after successful translation and keeps originals with links, code or controls visible.
+### Select, translate, listen
 
-For a single paragraph, enable Shift-hover in the popup (off by default). With page translation off, hold Shift over a paragraph to show its translation. Release Shift to dismiss it.
+Select `epoch` and choose **翻译** to compare its meaning in astronomy with its use in machine learning. Choose **朗读** to hear the original directly. **Selecting text alone sends no request.**
 
-The default scope prioritizes article content and translates near the viewport, continuing as you scroll. **翻译整个页面** or **Alt+W** broadens the scope. Code, forms, inputs, editable regions, and explicitly excluded content remain untouched. Links, formatting, and page events are preserved.
+<p align="center">
+  <a href="docs/assets/popup.png"><img src="docs/assets/popup.png" width="315" alt="Toolbar with bilingual mode, quote styling and Shift-hover enabled"></a>
+  <a href="docs/assets/selection.png"><img src="docs/assets/selection.png" width="379" alt="Lookup for epoch with British and American IPA, two meanings and bilingual examples"></a>
+</p>
 
-![Bilingual webpage](docs/assets/webpage.png)
+- **Pronunciation.** The built-in [IPA Dict](https://github.com/open-dict-data/ipa-dict) supplies British and American IPA for English words, including English translation candidates. IPA lookup runs locally.
+- **Listening.** Play individual translations and examples. Pause, resume or stop the selected original. Changing the selection cancels playback. Press <kbd>Esc</kbd> to stop or close the panel.
+- **Copying.** Select the text you need, copy one meaning or copy them all. The context menu also supports selection and page translation.
 
-The floating shortcut is a **32px circle** with no shadow. Drag it to reposition it; its position is remembered. Arrow keys provide fine adjustment. The menu also offers provider, target-language, selection-toolbar, and floating-shortcut preferences.
+<details>
+<summary>Page coverage, caching and shortcuts</summary>
 
-Stable new content is translated as pages update. Completed translations are reused after site rerenders; repeated conflicts pause translation and offer Retry. Changing provider or target language restores the original and waits for another explicit start. Refreshing or navigating also requires a new start; document-anchor navigation keeps the current translation. Page caches stay in page memory.
+The extension prioritizes paragraphs near the viewport and continues as you scroll. Translations appear below the originals. Translation-only mode hides simple paragraphs once translated and leaves originals with links, code or controls visible. Code blocks, forms, inputs, editable areas and explicitly excluded content are skipped.
 
-Only normal HTTP/HTTPS text pages are supported. PDF, images, video subtitles, subframes, and website Shadow DOM are outside the current scope. Browser pages, the extension marketplace, and local files cannot be injected. Change conflicting shortcuts at `chrome://extensions/shortcuts`.
+New or edited paragraphs are translated once stable. The extension reuses results after a site rerenders and offers a retry if conflicts persist. Switching styles or reopening translation on the same page reuses the in-memory cache. Changing providers or target languages, reloading or navigating requires another explicit start. In-page anchor jumps keep translations.
+
+Only regular HTTP/HTTPS text pages are supported. PDFs, images, subtitles, subframes and site Shadow DOM are outside the current scope. Browser pages, the extension marketplace and local files cannot be injected. Drag the floating button or use the arrow keys to adjust its saved position. The menu has separate toggles for the floating button and selection toolbar. Edit shortcuts at `chrome://extensions/shortcuts`.
+
+</details>
+
+## Voices
+
+Local system voices are the default. For **DeepSeek**, save your API key once under **设置** in the text workspace, then choose DeepSeek in **朗读声音**. An existing translation key works automatically. You can keep another provider for translation.
+
+[![DeepSeek voice settings with Chinese Tide at 1.0×, English Stella at 0.9×, individual previews and a clear-cache button](docs/assets/voice-settings.png)](docs/assets/voice-settings.png)
+
+- **Separate settings.** Choose Stella or Tide and a speed from 0.5× to 2.0× for each language. Preview and save. Originals, translations, examples and selections use the matching voice. Other languages use the Chinese settings.
+- **Streaming.** Playback begins as audio arrives. [DeepSeek speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character, including new voice previews.
+- **Local replay.** Completed audio can be reused for the same key, voice, language and text, even after a speed change. Cache hits skip the network request. The cache holds up to 32 MiB for seven days. Clear it in voice settings.
+
+<details>
+<summary>System voices, Zhipu, Tencent Cloud, MiniMax and other speech services</summary>
+
+System speech uses voices installed on the device. If a matching voice is missing, the extension displays a message and copying still works. Cloud charges, supported languages and voice availability depend on your account. See [free options and limits](docs/免费模型说明.md).
+
+| Service | Setup |
+| --- | --- |
+| Zhipu GLM-TTS | Reuse the translation key and choose from seven voices. [Speech API](https://docs.bigmodel.cn/api-reference/模型-api/文本转语音) |
+| Tencent Cloud | Activate speech in the [console](https://console.cloud.tencent.com/tts) and enter a sub-account SecretId and SecretKey. Choose from four Chinese voices. English uses WeJack. Claim the [free allowance](https://cloud.tencent.com/document/product/1073/34112) first. Charges can apply after expiry or exhaustion. |
+| MiniMax | Enter an API key. Try `speech-2.8-turbo` with voice ID `Chinese (Mandarin)_Gentleman` or leave the ID empty for automatic Chinese and English voice selection. |
+| SiliconFlow | Reuse a translation key or enter a separate speech key. |
+| OpenAI, ElevenLabs and custom services | Enter the base URL, model and voice ID as needed. Supported protocols include OpenAI Audio Speech, MiniMax and ElevenLabs. |
+
+Custom remote endpoints require HTTPS. Loopback services on `localhost` or `127.0.0.1` may use HTTP. Enter the base URL without credentials, query parameters or fragments. The extension appends the API path and rejects redirects.
+
+</details>
 
 ## Text workspace and providers
 
-![Text workspace](docs/assets/preview.png)
+Choose **打开翻译界面** in the toolbar and paste text to translate. Chinese defaults to English. Other languages default to Chinese. Use the selectors above the two columns to override either language.
 
-*Workspace image: v0.5.0 with Microsoft translation and Bing Dictionary.*
+[![Epoch in the text workspace with British and American IPA on the left and meanings, examples and playback controls on the right](docs/assets/preview.png)](docs/assets/preview.png)
 
-Paste or edit text to translate immediately. IME composition waits for confirmation. New input cancels old requests; late results cannot replace the current result. Outputs support selection, copy, and speech. Failed updates keep the previous result with a clear label.
+Translation waits for IME confirmation. Play the original before the translation arrives. Editing the input or switching languages stops playback. New input cancels old requests. If a translation fails, the previous result stays labeled and available for copying or playback.
 
-Source language defaults to automatic detection. Use the selector above the input to choose any of the 15 supported languages manually. Chinese defaults to English; other languages default to Chinese. The target can also be selected manually.
+The toolbar reuses an open workspace tab. Refreshing restores the current session. Clearing the text gives you eight seconds to undo. Input is limited to 10,000 characters. Baidu also applies a 6,000-byte limit.
 
-The input's speech button reads the original without waiting for a translation. Click again to stop. Originals, translations, and examples share your speech settings. Editing the input or changing languages stops playback.
-
-The toolbar's first action reuses an existing workspace tab. Input, provider, source and target languages, and results can survive a tab refresh through `sessionStorage`. Clear has an eight-second undo window. Input is limited to 10,000 characters; Baidu also has a 6,000-byte limit.
+### Translation providers
 
 | Provider | Credentials | Default use |
 | --- | --- | --- |
-| Microsoft | None | Keyless translation; Bing enrichment for short Chinese/English words |
+| Microsoft | None | Keyless translation with Bing enrichment for short Chinese/English words |
 | Baidu | App ID and secret | Official general text translation |
 | Zhipu | API key | `glm-4.7-flash`, meanings and examples |
 | SiliconFlow | API key | `tencent/Hunyuan-MT-7B`, dedicated translation |
@@ -107,17 +107,17 @@ The toolbar's first action reuses an existing workspace tab. Input, provider, so
 | DeepSeek | API key, editable model | `deepseek-flash`, meanings and examples |
 | Kimi Coding Plan | Coding Plan key, editable model | `kimi-for-coding`, meanings |
 
-Configure translation credentials from the workspace's **设置** (Settings) button. Failures do not trigger automatic retries or provider fallback. Microsoft uses a keyless Edge consumer endpoint without a third-party stability guarantee. Kimi's Coding Plan has its own permitted-use rules. Free tiers can have regional, quota, billing, and data-use restrictions; see the [provider notes](docs/免费模型说明.md), checked on 2026-12-28. Gemini's free tier may use content to improve Google's products.
+Configure translation credentials from the workspace's **设置** (Settings) button. Failures do not trigger automatic retries or provider fallback. Microsoft uses a keyless Edge consumer endpoint without a third-party stability guarantee. Kimi's Coding Plan has its own permitted-use rules. Free tiers can have regional, quota, billing, and data-use restrictions. See the [provider notes](docs/免费模型说明.md), checked on 2026-12-28. Gemini's free tier may use content to improve Google's products.
 
-Translation languages: Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Russian, Italian, Arabic, Hindi, Thai, Vietnamese, and Indonesian. Arabic supports right-to-left reading. Short ambiguous input may need context. Generated meanings and examples can be inaccurate.
+The extension translates between Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Russian, Italian, Arabic, Hindi, Thai, Vietnamese, and Indonesian. Arabic supports right-to-left reading. Short ambiguous input may need context. Generated meanings and examples can be inaccurate.
 
 ## Privacy
 
 Text goes directly to the chosen translation or speech provider. Microsoft short-word enrichment also queries Bing Dictionary. Page URLs, cookies, and full HTML are not sent to translation providers.
 
-Keys and preferences stay in trusted extension-local storage, not browser cloud sync. Content scripts receive public settings only. Workspace state uses tab `sessionStorage`; browser session restoration may restore it. The extension has no translation-history database, relay backend, analytics, advertising, or remote scripts.
+Keys and preferences stay in trusted local extension storage without browser cloud sync. Content scripts receive public settings only. Workspace state uses tab `sessionStorage`. Browser session restoration may restore it. The extension has no translation-history database, relay backend, analytics, advertising, or remote scripts.
 
-Permissions: `storage`, `contextMenus`, `offscreen`, and access to normal HTTP/HTTPS pages. No microphone, clipboard-read, `tabs`, or browsing-history permission is requested. Cloud audio is synthesized and played in a trusted offscreen document. Cancelling a request does not guarantee that server computation or billing stops. See [data and permissions](docs/隐私说明.md) and [SECURITY.md](SECURITY.md).
+The extension requests `storage`, `contextMenus`, `offscreen`, and access to normal HTTP/HTTPS pages. No microphone, clipboard-read, `tabs`, or browsing-history permission is requested. Cached DeepSeek audio can reveal the words spoken. Incognito tabs skip the cache. Cloud audio is synthesized and played in a trusted offscreen document. Cancelling a request does not guarantee that server computation or billing stops. See [data and permissions](docs/隐私说明.md) and [SECURITY.md](SECURITY.md).
 
 ## Develop and verify
 
@@ -137,12 +137,14 @@ The browser suite extracts the actual ZIP and loads it in isolated Chromium prof
 
 [GitHub Actions](https://github.com/ALVIN-YANG/chrome-translate/actions/workflows/check.yml) checks Node 22/24 and Chromium. ZIP and SHA-256 files go to `output/release/`. Failed browser checks preserve screenshots and traces. Controlled checks do not prove account authorization, translation quality, or human listening quality. See [validation notes](docs/验证记录.md).
 
-`npm run dev` opens a workspace preview at `http://127.0.0.1:4173`; selection and webpage translation require the installed extension. Preview keys stay in current-page memory and clear on refresh.
+`npm run dev` opens a workspace preview at `http://127.0.0.1:4173`. Selection and webpage translation require the installed extension. Preview keys stay in current-page memory and clear on refresh.
+
+Run `node scripts/readme-screenshots.mjs` to refresh all five screenshots in both READMEs from the current `dist/`. It uses a temporary Chromium profile and preset responses without real credentials.
 
 Model translation and cloud speech use [AI SDK](https://ai-sdk.dev/docs/introduction) providers plus a MiniMax SpeechModelV4 adapter. DeepSeek, Zhipu and Tencent Cloud speech use their native APIs, as do Microsoft and Baidu translation. Positioning uses [Floating UI](https://floating-ui.com/) and icons use [Lucide](https://lucide.dev/). Dependency licenses are included in the package.
 
 ## License
 
-Source and documentation use the [MIT License](LICENSE). Provider accounts and APIs remain subject to their own terms.
+Source and documentation use the [MIT License](LICENSE). The separate British IPA wordlist uses GPL v3. See the [dataset licenses](public/IPA_LICENSES.txt). Provider accounts and APIs remain subject to their own terms.
 
-[Contributing](CONTRIBUTING.md) · [Code map](docs/架构说明.md) · [Release instructions](docs/发布说明.md) · [Roadmap](docs/路线图.md)
+[Report an issue](https://github.com/ALVIN-YANG/chrome-translate/issues/new/choose) · [Contributing](CONTRIBUTING.md) · [Code map](docs/架构说明.md) · [Release instructions](docs/发布说明.md) · [Roadmap](docs/路线图.md)
