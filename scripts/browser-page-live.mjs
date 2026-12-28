@@ -18,7 +18,7 @@ async (page) => {
   const paragraph = await page.locator('#first [aria-label="译文"]').textContent();
   assert(/[\u4e00-\u9fff]/u.test(paragraph) && !paragraph.startsWith('中文译文：'), '真实微软返回中文正文');
   assert(await page.locator('#first').evaluate(el => el.firstChild.textContent.startsWith('A good translation')), '原文保留');
-  await page.screenshot({ path: 'docs/assets/webpage.png' });
+  await page.screenshot({ path: 'output/playwright/webpage-live.png' });
   await page.getByRole('button', { name: '显示原文', exact: true }).click();
   await page.locator('#term').evaluate(el => {
     el.tabIndex = -1; el.focus();
@@ -33,7 +33,7 @@ async (page) => {
   await page.waitForTimeout(1500);
   const terms = await panel.locator('.entry-text').allTextContents();
   assert(terms.includes('backtrack') && terms.includes('backtracking'), '真实划词包含算法的动词与名词');
-  await page.screenshot({ path: 'docs/assets/selection.png' });
+  await page.screenshot({ path: 'output/playwright/selection-live.png' });
   await page.keyboard.press('Escape');
   const commands = await worker.evaluate(() => chrome.commands.getAll());
   assert(commands.some(command => command.name === 'toggle-page' && command.shortcut), '网页快捷键已注册');

@@ -43,7 +43,6 @@ export default async function speechScenario(page) {
   assert.deepEqual(await bar.getByRole('button').allTextContents(), ['翻译', '朗读']);
   assert.equal((await ttsCalls()).length, 0, '选择文本不自动合成');
   assert.equal(await controls.getByRole('button', { name: '问问 AI', exact: true }).count(), 0);
-  if (process.env.UPDATE_README_SCREENSHOTS === '1') await bar.screenshot({ path: 'docs/assets/selection-toolbar.png' });
   await bar.getByRole('button', { name: '翻译选中文字' }).click();
   const panel = controls.getByRole('dialog', { name: '划词翻译' });
   await panel.getByText('backtracking', { exact: true }).waitFor();
@@ -60,7 +59,6 @@ export default async function speechScenario(page) {
   assert.match((await ttsCalls()).at(-1).text, /[a-zA-Z]/, '例句朗读发送英文原文');
   await stop();
   await page.screenshot({ path: 'output/playwright/selection-current.png' });
-  if (process.env.UPDATE_README_SCREENSHOTS === '1') await panel.screenshot({ path: 'docs/assets/selection.png' });
   await page.keyboard.press('Escape');
   await select();
   await bar.getByRole('button', { name: '朗读选中文字' }).click();
@@ -105,7 +103,6 @@ export default async function speechScenario(page) {
   await settingsPage.getByText('已开始试听，再点击可重新试听。', { exact: true }).waitFor();
   assert.equal((await ttsCalls()).at(-1).voice, voice);
   await settingsPage.screenshot({ path: 'output/playwright/voice-settings-current.png', fullPage: true });
-  if (process.env.UPDATE_README_SCREENSHOTS === '1') await settingsPage.locator('.settings-shell').screenshot({ path: 'docs/assets/voice-settings.png' });
   const cloudWorkspace = await context.newPage();
   await cloudWorkspace.goto(await worker.evaluate(() => chrome.runtime.getURL('index.html')));
   await cloudWorkspace.getByRole('textbox', { name: '输入要翻译的文本' }).fill('Read the original with my saved voice.');
