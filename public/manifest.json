@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "翻译 · 多语言",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "英文查词显示英美音标，网页支持双语对照、仅译文和按住 Shift 悬停翻译。可选系统声音、DeepSeek 等朗读服务。",
   "minimum_chrome_version": "120",
   "permissions": [

@@ -12,7 +12,7 @@
 
 [![The first starlight with inline Chinese translations and the Translate and Listen controls above the selected word epoch](docs/assets/webpage.png)](docs/assets/webpage.png)
 
-<p align="center"><sub>v0.9.0 · Sample article and preset translations · Click to enlarge</sub></p>
+<p align="center"><sub>v0.9.1 · Sample article and preset translations · Click to enlarge</sub></p>
 
 ## Install
 
@@ -66,7 +66,7 @@ Local system voices are the default. For **DeepSeek**, save your API key once un
 
 - **Separate settings.** Choose Stella or Tide and a speed from 0.5× to 2.0× for each language. Preview and save. Originals, translations, examples and selections use the matching voice. Other languages use the Chinese settings.
 - **Streaming.** Playback begins as audio arrives. [DeepSeek speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character, including new voice previews.
-- **Local replay.** Completed audio can be reused for the same key, voice, language and text, even after a speed change. Cache hits skip the network request. The cache holds up to 32 MiB for seven days. Clear it in voice settings.
+- **Local replay.** When playback ends, the button returns to **朗读**. DeepSeek reuses cached audio for the same key, voice, language and text, even after a speed change. Long passages are cached by segment. Incomplete segments require a new request. The cache holds up to 32 MiB for seven days. Clear it in voice settings.
 
 <details>
 <summary>System voices, Zhipu, Tencent Cloud, MiniMax and other speech services</summary>
