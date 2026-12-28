@@ -45,9 +45,13 @@ Translations remain selectable and copyable. Each meaning and example has a spee
 
 Open **朗读声音设置** (Voice settings) from the toolbar menu, workspace, or selection translation panel. Speech settings are independent of translation settings. Edit the API key, base URL, model, voice ID, and speed, then preview the voice.
 
-Supported services: **local system voices, DeepSeek, MiniMax, OpenAI, ElevenLabs, SiliconFlow**, and custom endpoints using OpenAI Audio Speech, MiniMax, or ElevenLabs protocols. Local system speech is the default. SiliconFlow speech can reuse its translation key.
+Supported services: **local system voices, DeepSeek, Zhipu GLM-TTS, Tencent Cloud, MiniMax, SiliconFlow, OpenAI, ElevenLabs**, and custom endpoints using OpenAI Audio Speech, MiniMax, or ElevenLabs protocols. Local system speech is the default. SiliconFlow speech can reuse its translation key.
 
 Save your DeepSeek key in translation settings, then select **DeepSeek** in voice settings. Choose Stella or Tide, preview and save. [Speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character. The player adjusts speed locally. You can keep using a different service for translation.
+
+**Zhipu GLM-TTS** reuses the Zhipu translation API key and offers seven voices. Check your account for speech fees before previewing.
+
+**Tencent Cloud** offers four Chinese voices and switches to WeJack for English. Activate speech synthesis in the [console](https://console.cloud.tencent.com/tts) and claim the [free allowance](https://cloud.tencent.com/document/product/1073/34112) for basic and premium voices. Each account can claim 8 million characters once, valid for three months. Charges may apply once the allowance expires or runs out. Enter a SecretId and SecretKey from a sub-account limited to speech synthesis.
 
 For MiniMax's gentle male voice, choose **MiniMax**, enter your key, use model `speech-2.8-turbo`, and set the voice ID to `Chinese (Mandarin)_Gentleman`. Preview and save. This voice is then used for selected originals, translations, and examples. An empty MiniMax voice ID selects a Chinese or English voice automatically; your own platform voice IDs are also supported.
 
@@ -133,7 +137,7 @@ The browser suite extracts the actual ZIP and loads it in isolated Chromium prof
 
 `npm run dev` opens a workspace preview at `http://127.0.0.1:4173`; selection and webpage translation require the installed extension. Preview keys stay in current-page memory and clear on refresh.
 
-Model translation and cloud speech use [AI SDK](https://ai-sdk.dev/docs/introduction) providers plus a MiniMax SpeechModelV4 adapter. DeepSeek speech, Microsoft and Baidu use their own protocols. Positioning uses [Floating UI](https://floating-ui.com/) and icons use [Lucide](https://lucide.dev/). Dependency licenses are included in the package.
+Model translation and cloud speech use [AI SDK](https://ai-sdk.dev/docs/introduction) providers plus a MiniMax SpeechModelV4 adapter. DeepSeek, Zhipu and Tencent Cloud speech use their native APIs, as do Microsoft and Baidu translation. Positioning uses [Floating UI](https://floating-ui.com/) and icons use [Lucide](https://lucide.dev/). Dependency licenses are included in the package.
 
 ## License
 
