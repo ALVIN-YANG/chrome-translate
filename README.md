@@ -49,7 +49,9 @@
 
 支持**系统声音、DeepSeek、智谱 GLM-TTS、腾讯云精品音色、MiniMax、硅基流动、OpenAI、ElevenLabs**，以及使用 OpenAI Audio Speech、MiniMax 或 ElevenLabs 协议的自定义语音服务。默认系统声音无需 Key。更多选择见[免费朗读与翻译方案](docs/免费模型说明.md)。硅基流动语音可沿用翻译设置中的同平台 Key，也可单独填写。
 
-在翻译页「设置」选择 DeepSeek 并保存 API Key。在「朗读声音」选 **DeepSeek**，选择海星（女声）或暗潮（男声），试听并保存即可。无需重复填写 Key，也可以在使用其他翻译服务时朗读。[DeepSeek 语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts/)按字符计费，自动识别语种，插件在播放时调节语速。
+在翻译页「设置」保存 DeepSeek API Key 后，在「朗读声音」选 **DeepSeek**。中英文分别选择海星（女声）或暗潮（男声），各自设置 0.5–2.0 倍语速，可先试听再保存。原文、译文、例句和网页划词按语言切换，其他语言沿用中文的音色和语速。翻译服务仍可独立选择。
+
+[DeepSeek 语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts/)按字符计费。收到首批音频后开始播放。同一 Key、音色、语种和文字的完整音频可在本机重播，调速也可复用。缓存上限 32 MiB，有效期 7 天，支持在朗读设置中清空。
 
 **智谱 GLM-TTS** 沿用翻译设置中的智谱 API Key，提供彤彤、小陈等七种音色。朗读可能收费，请先确认[智谱语音服务](https://docs.bigmodel.cn/api-reference/模型-api/文本转语音)的账号权益。
 

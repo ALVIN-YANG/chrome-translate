@@ -47,7 +47,9 @@ Open **朗读声音设置** (Voice settings) from the toolbar menu, workspace, o
 
 Supported services: **local system voices, DeepSeek, Zhipu GLM-TTS, Tencent Cloud, MiniMax, SiliconFlow, OpenAI, ElevenLabs**, and custom endpoints using OpenAI Audio Speech, MiniMax, or ElevenLabs protocols. Local system speech is the default. SiliconFlow speech can reuse its translation key.
 
-Save your DeepSeek key in translation settings, then select **DeepSeek** in voice settings. Choose Stella or Tide, preview and save. [Speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character. The player adjusts speed locally. You can keep using a different service for translation.
+Save your DeepSeek key in translation settings, then select **DeepSeek** in voice settings. Choose Stella or Tide and a speed from 0.5× to 2.0× separately for Chinese and English. Preview each voice and save. Other languages use the Chinese voice and speed. Translation can use another service.
+
+[DeepSeek speech synthesis](https://api-docs.deepseek.com/guides/tts/) is billed by character. Playback starts as audio arrives. Replaying the same text with the same key, voice and language uses the local audio cache when available, even after a speed change. The cache holds up to 32 MiB for seven days and can be cleared in voice settings.
 
 **Zhipu GLM-TTS** reuses the Zhipu translation API key and offers seven voices. Check your account for speech fees before previewing.
 
