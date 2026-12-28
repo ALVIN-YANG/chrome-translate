@@ -101,7 +101,7 @@ The toolbar's first action reuses an existing workspace tab. Input, provider, so
 | DeepSeek | API key, editable model | `deepseek-flash`, meanings and examples |
 | Kimi Coding Plan | Coding Plan key, editable model | `kimi-for-coding`, meanings |
 
-Configure translation credentials from the workspace's **设置** (Settings) button. Failures do not trigger automatic retries or provider fallback. Microsoft uses a keyless Edge consumer endpoint without a third-party stability guarantee. Kimi's Coding Plan has its own permitted-use rules. Free tiers can have regional, quota, billing, and data-use restrictions; see the [provider notes](docs/免费模型说明.md), checked on 2026-10-09. Gemini's free tier may use content to improve Google's products.
+Configure translation credentials from the workspace's **设置** (Settings) button. Failures do not trigger automatic retries or provider fallback. Microsoft uses a keyless Edge consumer endpoint without a third-party stability guarantee. Kimi's Coding Plan has its own permitted-use rules. Free tiers can have regional, quota, billing, and data-use restrictions; see the [provider notes](docs/免费模型说明.md), checked on 2026-12-28. Gemini's free tier may use content to improve Google's products.
 
 Translation languages: Chinese, English, Japanese, Korean, French, German, Spanish, Portuguese, Russian, Italian, Arabic, Hindi, Thai, Vietnamese, and Indonesian. Arabic supports right-to-left reading. Short ambiguous input may need context. Generated meanings and examples can be inaccurate.
 

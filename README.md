@@ -47,7 +47,7 @@
 
 从工具栏菜单、独立翻译页或划词译文浮层打开 **「朗读声音设置」**。声音与翻译服务独立选择，可修改 API Key、基础地址、模型、音色 ID 和语速，并直接试听。
 
-支持**系统声音、DeepSeek、MiniMax、OpenAI、ElevenLabs、硅基流动**，以及使用 OpenAI Audio Speech、MiniMax 或 ElevenLabs 协议的自定义语音服务。默认系统声音无需 Key。硅基流动语音可沿用翻译设置中的同平台 Key，也可单独填写。
+支持**系统声音、DeepSeek、MiniMax、OpenAI、ElevenLabs、硅基流动**，以及使用 OpenAI Audio Speech、MiniMax 或 ElevenLabs 协议的自定义语音服务。默认系统声音无需 Key。更多选择见[免费朗读与翻译方案](docs/免费模型说明.md)。硅基流动语音可沿用翻译设置中的同平台 Key，也可单独填写。
 
 在翻译页「设置」选择 DeepSeek 并保存 API Key。在「朗读声音」选 **DeepSeek**，选择海星（女声）或暗潮（男声），试听并保存即可。无需重复填写 Key，也可以在使用其他翻译服务时朗读。[DeepSeek 语音合成](https://api-docs.deepseek.com/zh-cn/guides/tts/)按字符计费，自动识别语种，插件在播放时调节语速。
 
@@ -109,7 +109,7 @@
 | DeepSeek | API Key、模型 | 默认 `deepseek-flash`，支持词义候选和例句 |
 | Kimi Coding Plan | Coding Plan Key、模型 | 默认 `kimi-for-coding`，支持词义候选 |
 
-智谱、硅基流动和 Gemini 的免费模型仍需注册账号，可能有地区、额度和限流限制。免费政策核查于 2026-10-09，后续以厂商为准；申请入口及来源见 [免费模型说明](docs/免费模型说明.md)。Gemini 免费层内容可能用于改进 Google 产品，请勿输入敏感文本。
+智谱、硅基流动和 Gemini 的免费模型仍需注册账号，可能有地区、额度和限流限制。免费政策核查于 2026-12-28，后续以厂商为准；申请入口及来源见 [免费模型说明](docs/免费模型说明.md)。Gemini 免费层内容可能用于改进 Google 产品，请勿输入敏感文本。
 
 微软使用 Edge 的免 Key 接口，其长期稳定性没有第三方使用承诺。Kimi Code 面向个人编程场景，翻译用途需符合账号规则；权限拒绝时直接提示，不伪装客户端。
 
