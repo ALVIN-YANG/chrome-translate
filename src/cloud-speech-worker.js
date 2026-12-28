@@ -10,7 +10,7 @@ const hasPlayer = async () => (await chrome.runtime.getContexts({ contextTypes: 
 async function ensurePlayer() {
   if (closing) await closing;
   if (await hasPlayer()) return;
-  if (!creating) creating = chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS'], justification: '为用户主动朗读生成的语音创建 Blob URL，管理音频播放与停止，空闲后释放。' }).finally(() => { creating = null; });
+  if (!creating) creating = chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS', 'AUDIO_PLAYBACK'], justification: '播放用户主动请求的流式语音或音频文件，空闲后释放。' }).finally(() => { creating = null; });
   await creating;
 }
 async function notifyOwner(state) {
@@ -62,7 +62,7 @@ export async function speechMessage(message, sender, { trusted, pageSender }) {
   await storeActive({ sender: { tab: sender.tab?.id ? { id: sender.tab.id } : undefined, documentId: sender.documentId, url: sender.documentId ? undefined : sender.url }, playId: message.playId, key: message.key });
   if (run !== sequence) return { cancelled: true };
   await notifyOwner({ status: 'loading', playId: message.playId, key: message.key });
-  const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-play', job: { playId: message.playId, key: message.key, text: message.text.trim(), language: message.language, config, speed: settings.tts.speed } });
+  const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-play', job: { playId: message.playId, key: message.key, text: message.text.trim(), language: message.language, private: Boolean(sender.tab?.incognito), config, speed: settings.tts.speed } });
   if (result.error) throw new Error(result.error);
   return result;
 }

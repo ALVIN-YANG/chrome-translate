@@ -39,9 +39,10 @@ export default async function deepseekSpeech(page) {
     const authorized = tencent ? auth?.startsWith('TC3-HMAC-SHA256 Credential=fixture-id/')
       : auth === (zhipu ? 'Bearer fixture-glm-key' : 'Bearer fixture-speech-key');
     calls.push({ ...JSON.parse(request.postData), authorized });
-    const wav = silence().toString('base64');
+    const pcm = calls.at(-1).format === 'pcm';
+    const wav = silence().subarray(pcm ? 44 : 0).toString('base64');
     return send('Fetch.fulfillRequest', { requestId, responseCode: 200,
-      responseHeaders: [{ name: 'Content-Type', value: tencent ? 'application/json' : 'audio/wav' }],
+      responseHeaders: [{ name: 'Content-Type', value: tencent ? 'application/json' : pcm ? 'audio/pcm' : 'audio/wav' }],
       body: tencent ? Buffer.from(JSON.stringify({ Response: { Audio: wav } })).toString('base64') : wav });
   }));
   await send('Fetch.enable', { patterns: [{ urlPattern: 'https://*' }] });
@@ -69,6 +70,17 @@ export default async function deepseekSpeech(page) {
   await page.locator('#test-service').click();
   await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
   assert.equal(calls[0].voice_id, 'tide');
+  assert.equal(calls[0].format, 'pcm');
+  const playerStatus = () => worker.evaluate(() => chrome.runtime.sendMessage({target:'offscreen', type:'ct:audio-status'}));
+  for (const status of ['paused', 'speaking']) {
+    const state = await worker.evaluate(() => chrome.runtime.sendMessage({target:'offscreen', type:'ct:audio-pause'}));
+    assert.equal(state.status, status);
+  }
+  await page.waitForFunction(async () => (await chrome.runtime.sendMessage({target:'offscreen', type:'ct:audio-status'})).status === 'idle');
+  await page.locator('#test-service').click();
+  await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
+  assert.equal((await playerStatus()).cached, true);
+  assert.equal(calls.length, 1);
   await page.locator('#save-service').click();
   await page.getByText('设置已保存，下一次朗读时生效。').waitFor();
   await page.reload();
@@ -134,5 +146,5 @@ export default async function deepseekSpeech(page) {
   assert.equal(calls.at(-1).VoiceType, 101050);
   assert.equal(calls.at(-1).Text, 'Read the source.');
   assert(calls.at(-1).authorized);
-  return { status: 'passed', mode: 'controlled-wav', checks: ['缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
+  return { status: 'passed', mode: 'controlled-pcm-wav', checks: ['流式 PCM 播放与暂停恢复', '重播命中缓存', '缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
 }

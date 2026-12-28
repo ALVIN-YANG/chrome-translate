@@ -29,12 +29,12 @@ export function miniMaxSpeechModel(config, fetcher = fetch) {
     },
   };
 }
-async function requestWav(text, config, speed, signal, fetcher) {
+export async function requestSpeechAudio(text, config, speed, signal, fetcher, format = 'wav') {
   const zhipu = config.protocol === 'zhipu';
   const url = zhipu ? TTS_PRESETS.zhipu.baseURL + '/audio/speech' : TTS_PRESETS.deepseek.baseURL + '/tools/tts';
   const body = zhipu
     ? { model: TTS_PRESETS.zhipu.model, input: text, voice: config.voice, speed, response_format: 'wav' }
-    : { text, voice_id: config.voice, format: 'wav', filter_markdown: false };
+    : { text, voice_id: config.voice, format, filter_markdown: false };
   const guarded = serviceFetch(url, fetcher, { maxBytes: MAX_AUDIO_BYTES, audio: true });
   const response = await guarded(url, {
     method: 'POST', signal,
@@ -42,7 +42,14 @@ async function requestWav(text, config, speed, signal, fetcher) {
     body: JSON.stringify(body),
   });
   if (!response.ok) throw Object.assign(new Error(), { status: response.status });
-  return response.arrayBuffer();
+  return response;
+}
+export function speechError(error, name, signal, abortSignal) {
+  signal?.throwIfAborted();
+  if (error instanceof TencentSpeechError) return error;
+  if (error.status === 400) return new Error(`${name} 无法朗读这段文字，请检查内容后重试。`);
+  if (error.status === 503) return new Error(`${name} 服务繁忙，请稍后重试。`);
+  return new Error(serviceError(abortSignal.aborted || error.status === 504 ? { name: 'TimeoutError' } : error, name));
 }
 function wavBlob(bytes) {
   const header = new TextDecoder().decode(bytes.slice(0, 12));
@@ -57,14 +64,10 @@ export async function synthesize({ text, language = 'zh', config, speed = 1, sig
     try {
       const bytes = config.protocol === 'tencent'
         ? await tencentSpeech(text, language, config, abortSignal, fetcher, MAX_AUDIO_BYTES)
-        : await requestWav(text, config, speed, abortSignal, fetcher);
+        : await (await requestSpeechAudio(text, config, speed, abortSignal, fetcher)).arrayBuffer();
       return wavBlob(bytes);
     } catch (error) {
-      signal?.throwIfAborted();
-      if (error instanceof TencentSpeechError) throw error;
-      if (error.status === 400) throw new Error(`${name} 无法朗读这段文字，请检查内容后重试。`);
-      if (error.status === 503) throw new Error(`${name} 服务繁忙，请稍后重试。`);
-      throw new Error(serviceError(abortSignal.aborted || error.status === 504 ? { name: 'TimeoutError' } : error, name));
+      throw speechError(error, name, signal, abortSignal);
     }
   }
   let model;
