@@ -38,8 +38,8 @@ let leaving = false;
 const verified = new Map();
 const speech = new UnifiedSpeech(renderSpeech);
 
-function signature(config) { return JSON.stringify(config); }
-function isVerified(provider, config) { return verified.get(provider) === signature(config); }
+function markVerified(provider, config) { verified.set(provider, JSON.stringify(config)); }
+function isVerified(provider, config) { return verified.get(provider) === JSON.stringify(config); }
 function notice(message) { $('page-notice').textContent = message; $('page-notice').hidden = !message; }
 function toast(message) {
   clearTimeout(toastTimer);
@@ -173,7 +173,7 @@ function renderTranslation(state) {
     $('result-detail').textContent = PROVIDERS[displayed.provider].name;
     renderAlternatives(state.result);
     if (!state.restored && currentDirection.from !== currentDirection.to) {
-      verified.set(settings.provider, signature(settings.providers[settings.provider]));
+      markVerified(settings.provider, settings.providers[settings.provider]);
       renderProvider();
     }
   } else {
@@ -295,7 +295,7 @@ function renderSpeech(state) {
 }
 
 const { openSettings, stopConnectionTest } = bindProviderSettings({
-  getSettings: () => ready ? settings : null, persist, verified, isVerified,
+  getSettings: () => ready ? settings : null, persist, markVerified, isVerified,
   onSaved(saved) {
     settings = { ...saved, provider: settings.provider };
     renderProvider(); notice(''); toast('配置已保存'); translateInput();

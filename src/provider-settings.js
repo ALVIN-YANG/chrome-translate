@@ -5,7 +5,7 @@ import { createIcon } from './icons.js';
 const $ = id => document.getElementById(id);
 const dialog = $('settings-dialog');
 
-export function bindProviderSettings({ getSettings, persist, onSaved, verified, isVerified }) {
+export function bindProviderSettings({ getSettings, persist, onSaved, markVerified, isVerified }) {
   let drafts, editingProvider, testAbort, testVersion = 0;
 
   function readDraft() {
@@ -116,7 +116,7 @@ export function bindProviderSettings({ getSettings, persist, onSaved, verified, 
     try {
       await translate({ provider, config, text: 'Hello', from: 'en', to: 'zh', signal, timeoutMs: 30000 });
       if (version !== testVersion) return;
-      verified.set(provider, signature(config));
+      markVerified(provider, config);
       connectionStatus('success', '已验证', PROVIDERS[provider].fields.length ? '测试翻译成功；保存后可使用这份配置' : '测试翻译成功，可直接使用');
     } catch (error) {
       if (version !== testVersion || signal.aborted) return;
