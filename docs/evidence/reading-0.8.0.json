@@ -1,0 +1,155 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-28",
+  "changes": [
+    "英美音标本地词表",
+    "复用翻译 Key 的 DeepSeek 朗读",
+    "双语和仅译文、样式切换、Shift 悬停",
+    "玻璃效果与窄屏布局"
+  ],
+  "local": {
+    "nodeTests": 90,
+    "browserVersion": "156.0.8078.4",
+    "browserScenarios": 22,
+    "browserChecks": 225,
+    "scenarios": [
+      {
+        "name": "reading",
+        "status": "passed",
+        "checks": 10
+      },
+      {
+        "name": "pronunciation",
+        "status": "passed",
+        "checks": 6
+      },
+      {
+        "name": "workspace",
+        "status": "passed",
+        "checks": 14
+      },
+      {
+        "name": "source-input",
+        "status": "passed",
+        "checks": 20
+      },
+      {
+        "name": "free-providers",
+        "status": "passed",
+        "checks": 12
+      },
+      {
+        "name": "webpage",
+        "status": "passed",
+        "checks": 23
+      },
+      {
+        "name": "floating-entry",
+        "status": "passed",
+        "checks": 16
+      },
+      {
+        "name": "deepseek-speech",
+        "status": "passed",
+        "checks": 4
+      },
+      {
+        "name": "speech",
+        "status": "passed",
+        "checks": 21
+      },
+      {
+        "name": "page-csp",
+        "status": "passed",
+        "checks": 4
+      },
+      {
+        "name": "manifest-csp",
+        "status": "passed",
+        "checks": 6
+      },
+      {
+        "name": "audio-csp",
+        "status": "passed",
+        "checks": 3
+      },
+      {
+        "name": "page-boundaries",
+        "status": "passed",
+        "checks": 5
+      },
+      {
+        "name": "page-rerender",
+        "status": "passed",
+        "checks": 11
+      },
+      {
+        "name": "keyboard-focus",
+        "status": "passed",
+        "checks": 11
+      },
+      {
+        "name": "real-site-verifier",
+        "status": "passed",
+        "checks": 7
+      },
+      {
+        "name": "settings-persistence",
+        "status": "passed",
+        "checks": 6
+      },
+      {
+        "name": "page-navigation",
+        "status": "passed",
+        "checks": 11
+      },
+      {
+        "name": "page-updates",
+        "status": "passed",
+        "checks": 7
+      },
+      {
+        "name": "page-pending",
+        "status": "passed",
+        "checks": 14
+      },
+      {
+        "name": "real-mdn",
+        "status": "passed",
+        "checks": 7
+      },
+      {
+        "name": "real-python",
+        "status": "passed",
+        "checks": 7
+      }
+    ]
+  },
+  "publicSites": [
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array",
+      "sourceParagraphs": 142,
+      "sourceNodesPreserved": 142,
+      "codeBlocksPreserved": 50,
+      "belowFoldInitiallyUntranslated": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/asyncio-task.html",
+      "sourceParagraphs": 315,
+      "sourceNodesPreserved": 315,
+      "codeBlocksPreserved": 37,
+      "belowFoldInitiallyUntranslated": true
+    }
+  ],
+  "package": {
+    "filename": "translate-chrome-0.8.0.zip",
+    "sha256": "f0c55fb0e7d5ff7456a90d9c1f6f243287b64956c63d202dcd5317cc1a89f7df",
+    "bytes": 1861115,
+    "fileCount": 25
+  },
+  "limits": [
+    "真实翻译使用微软免 Key 接口，仅覆盖两篇公开文档。",
+    "DeepSeek 成功路径使用受控 WAV，未使用付费 Key 验证音质或权限。",
+    "其他大模型使用受控响应，未进行真实翻译质量比较。"
+  ]
+}
