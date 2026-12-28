@@ -63,11 +63,13 @@ export default async function deepseekSpeech(page) {
   await page.locator('#service-provider').selectOption('deepseek');
   await page.getByText('已配置 DeepSeek Key，无需重复填写。').waitFor();
   assert.equal(await page.locator('#cloud-fields').isVisible(), false);
-  assert.equal(await page.locator('#preset-voice').inputValue(), 'stella');
-  await page.locator('#preset-voice').selectOption('tide');
-  await page.locator('#service-speed').press('ArrowRight');
-  assert.equal(await page.locator('#speed-value').textContent(), '1.1×');
-  await page.locator('#test-service').click();
+  assert.equal(await page.locator('#zh-voice').inputValue(), 'stella');
+  await page.locator('#zh-voice').selectOption('tide');
+  await page.locator('#zh-speed').press('ArrowRight');
+  assert.equal(await page.locator('#zh-value').textContent(), '1.1×');
+  await page.locator('#en-speed').press('ArrowLeft');
+  assert.equal(await page.locator('#en-value').textContent(), '0.9×');
+  await page.locator('#preview-zh').click();
   await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
   assert.equal(calls[0].voice_id, 'tide');
   assert.equal(calls[0].format, 'pcm');
@@ -77,19 +79,36 @@ export default async function deepseekSpeech(page) {
     assert.equal(state.status, status);
   }
   await page.waitForFunction(async () => (await chrome.runtime.sendMessage({target:'offscreen', type:'ct:audio-status'})).status === 'idle');
-  await page.locator('#test-service').click();
+  await page.locator('#preview-zh').click();
   await page.locator('#service-status').filter({ hasText: '已开始试听' }).waitFor();
   assert.equal((await playerStatus()).cached, true);
   assert.equal(calls.length, 1);
+  await page.locator('#clear-cache').click();
+  await page.getByText('本机语音缓存已清空。').waitFor();
+  await page.locator('#preview-zh').click();
+  await page.locator('#service-status').filter({hasText:'流式播放'}).waitFor();
+  assert.equal(calls.length, 2);
+  await page.locator('#preview-en').click();
+  await page.locator('#service-status').filter({hasText:'已开始试听英文'}).waitFor();
+  assert.equal(calls.at(-1).voice_id, 'stella');
+  assert.match(calls.at(-1).text, /epoch/);
   await page.locator('#save-service').click();
   await page.getByText('设置已保存，下一次朗读时生效。').waitFor();
   await page.reload();
-  await page.locator('#preset-voice').waitFor();
-  assert.equal(await page.locator('#preset-voice').inputValue(), 'tide');
-  assert.equal(await page.locator('#service-speed').inputValue(), '1.1');
+  await page.locator('#zh-voice').waitFor();
+  assert.equal(await page.locator('#zh-voice').inputValue(), 'tide');
+  assert.equal(await page.locator('#zh-speed').inputValue(), '1.1');
+  assert.equal(await page.locator('#en-voice').inputValue(), 'stella');
+  assert.equal(await page.locator('#en-speed').inputValue(), '0.9');
   const storage = await worker.evaluate(() => chrome.storage.local.get('selection-services-v1'));
   assert(!JSON.stringify(storage).includes('fixture-speech-key'));
   await page.screenshot({ path: 'output/playwright/deepseek-speech.png', fullPage: true });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({width, height: 850});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({path: 'output/playwright/deepseek-' + width + '.png', fullPage:true});
+  }
+  await page.setViewportSize({width:1440, height:980});
   await context.route('https://edge.microsoft.com/translate/translatetext?*', route => route.fulfill({ json: [
     { detectedLanguage: { language: 'en' }, translations: [{ text: '朗读原文。' }] },
   ] }));
@@ -98,10 +117,12 @@ export default async function deepseekSpeech(page) {
   await app.locator('#read-source').click();
   await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
   assert.equal(calls.at(-1).text, 'Read the source.');
+  assert.equal(calls.at(-1).voice_id, 'stella');
   await app.locator('#read-result').click();
   await app.locator('#speech-status[data-status=speaking]').waitFor({ state: 'attached' });
   assert.equal(calls.at(-1).text, '朗读原文。');
-  assert(calls.every(call => call.authorized && call.voice_id === 'tide'));
+  assert.equal(calls.at(-1).voice_id, 'tide');
+  assert(calls.every(call => call.authorized));
   const select = page.locator('#service-provider');
   const preview = async () => {
     await page.locator('#test-service').click();
@@ -124,7 +145,7 @@ export default async function deepseekSpeech(page) {
   await preview();
   assert.equal(calls.at(-1).model, 'glm-tts');
   assert.equal(calls.at(-1).voice, 'xiaochen');
-  assert.equal(calls.at(-1).speed, 1.1);
+  assert.equal(calls.at(-1).speed, 1, 'DeepSeek 语速独立，不影响其他服务');
   await select.selectOption('tencent');
   await page.locator('#save-service').click();
   await page.getByText('请填写腾讯云 SecretId 和 SecretKey。', { exact: true }).waitFor();
@@ -146,5 +167,5 @@ export default async function deepseekSpeech(page) {
   assert.equal(calls.at(-1).VoiceType, 101050);
   assert.equal(calls.at(-1).Text, 'Read the source.');
   assert(calls.at(-1).authorized);
-  return { status: 'passed', mode: 'controlled-pcm-wav', checks: ['流式 PCM 播放与暂停恢复', '重播命中缓存', '缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
+  return { status: 'passed', mode: 'controlled-pcm-wav', checks: ['流式 PCM 播放与暂停恢复', '重播命中缓存', '清空缓存后重新合成', '中英文独立音色、语速和试听', '320 和 390 像素无横向溢出', '缺少 Key 阻止保存', 'DeepSeek 和智谱复用翻译配置', '腾讯云签名和音色切换', '音色试听与保存', '独立页原文译文播放'] };
 }

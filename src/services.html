@@ -1,10 +1,32 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>朗读声音 · 翻译</title><link rel="stylesheet" href="services.css">  <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="select.css">
-</head><body><div class="settings-shell"><header><a href="index.html" class="back">← 翻译</a><div class="heading"><span id="voice-mark" class="heading-mark" aria-hidden="true"></span><div><h1>朗读声音</h1><p>选择声音，按自己的节奏阅读。</p></div></div><span class="local-tag">凭据仅保存在本机</span></header><main><section class="settings-content"><div class="section-title"><h2 id="section-title">找到喜欢的声音</h2><p id="section-description">所选原文、译文和例句都用这个声音朗读。</p></div><form id="service-form"><div class="field"><label for="service-provider">服务</label><select id="service-provider"></select><p id="service-hint" class="field-hint"></p></div><div id="preset-fields" class="field" hidden>
-  <label for="preset-voice">音色</label>
-  <select id="preset-voice"></select>
+</head><body><div class="settings-shell"><header><a href="index.html" class="back">← 翻译</a><div class="heading"><span id="voice-mark" class="heading-mark" aria-hidden="true"></span><div><h1>朗读声音</h1><p>选择声音，按自己的节奏阅读。</p></div></div><span class="local-tag">凭据仅保存在本机</span></header><main><section class="settings-content"><div class="section-title"><h2 id="section-title">找到喜欢的声音</h2><p id="section-description">原文、译文和例句使用这里的朗读设置。</p></div><form id="service-form"><div class="field"><label for="service-provider">服务</label><select id="service-provider"></select><p id="service-hint" class="field-hint"></p></div><div id="preset-fields" class="field" hidden>
+  <div id="common-voice" class="field"><label for="preset-voice">音色</label>
+  <select id="preset-voice"></select></div>
   <p class="field-hint" id="preset-hint" role="status"></p>
   <a class="back" href="index.html#settings" target="_blank" rel="noopener" id="preset-settings" hidden>前往翻译设置配置 Key ↗</a>
+</div>
+<div id="deepseek-options" hidden>
+  <div class="voice-grid">
+    <section class="language-voice" aria-label="中文朗读">
+      <div class="language-heading"><h3>中文</h3><button type="button" id="preview-zh" class="listen" aria-label="试听中文"><span></span>试听</button></div>
+      <div class="field"><label for="zh-voice">中文音色</label><select id="zh-voice"></select></div>
+      <div class="field"><div class="range-label"><label for="zh-speed">中文语速</label><output for="zh-speed" id="zh-value">1.0×</output></div>
+        <input id="zh-speed" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+    </section>
+    <section class="language-voice" aria-label="英文朗读">
+      <div class="language-heading"><h3>英文</h3><button type="button" id="preview-en" class="listen" aria-label="试听英文"><span></span>试听</button></div>
+      <div class="field"><label for="en-voice">英文音色</label><select id="en-voice"></select></div>
+      <div class="field"><div class="range-label"><label for="en-speed">英文语速</label><output for="en-speed" id="en-value">1.0×</output></div>
+        <input id="en-speed" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+    </section>
+  </div>
+  <div class="cache-row">
+    <div><strong>本机语音缓存</strong><p class="field-hint">相同文字和音色可直接重播。最多 32 MB，7 天后过期。</p></div>
+    <button type="button" id="clear-cache">清空缓存</button>
+  </div>
 </div>
 <div id="tencent-fields" hidden>
   <div class="field"><label for="tencent-id">SecretId</label>

@@ -2,7 +2,7 @@
 export const SPEECH_SETTINGS_KEY = 'selection-services-v1';
 export const TTS_PRESETS = {
   system: { name: '系统声音', protocol: 'system', baseURL: '', model: '', voice: '', hint: '本机朗读，无需 Key' },
-  deepseek: { name: 'DeepSeek', protocol: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: '', voice: 'stella', translationKey: 'DeepSeek', voices: { stella: '海星 · 女声', tide: '暗潮 · 男声' }, hint: '沿用翻译设置中的 DeepSeek Key，按字符计费。自动识别语种，语速由本机调节。' },
+  deepseek: { name: 'DeepSeek', protocol: 'deepseek', baseURL: 'https://api.deepseek.com/v1', model: '', voice: 'stella', translationKey: 'DeepSeek', voices: { stella: '海星 · 女声', tide: '暗潮 · 男声' }, hint: '边合成边播放，其他语言沿用中文音色和语速。' },
   zhipu: {
     name: '智谱 GLM-TTS', protocol: 'zhipu', baseURL: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-tts', voice: 'tongtong',
     translationKey: '智谱', voices: { tongtong: '彤彤', chuichui: '锤锤', xiaochen: '小陈', jam: 'Jam', kazi: 'Kazi', douji: 'Douji', luodo: 'Luodo' },
@@ -26,6 +26,9 @@ export function defaultSpeechSettings() {
   }
   providers.tencent.secretId = '';
   return { tts: { provider: 'system', speed: 1, providers } };
+}
+function validSpeed(value, fallback) {
+  return typeof value === 'number' && value >= 0.5 && value <= 2 ? value : fallback;
 }
 export function normalizeSpeechSettings(raw) {
   const result = defaultSpeechSettings();
@@ -55,7 +58,12 @@ export function normalizeSpeechSettings(raw) {
   // 旧版 MiniMax 声音可沿用模型 Key；复制到声音配置，避免升级后丢失朗读权限。
   const legacyKey = raw?.llm?.providers?.minimax?.key;
   if (!result.tts.providers.minimax.key && typeof legacyKey === 'string' && legacyKey.length <= 4096) result.tts.providers.minimax.key = legacyKey.trim();
-  if (typeof raw?.tts?.speed === 'number' && raw.tts.speed >= 0.5 && raw.tts.speed <= 2) result.tts.speed = raw.tts.speed;
+  result.tts.speed = validSpeed(raw?.tts?.speed, 1);
+  // 旧版只有一种音色和全局语速。首次读取时两种语言都继承原值，之后各自保存。
+  const deepseek = result.tts.providers.deepseek, saved = raw?.tts?.providers?.deepseek;
+  deepseek.speed = validSpeed(saved?.speed, result.tts.speed);
+  deepseek.enVoice = typeof saved?.enVoice === 'string' && Object.hasOwn(TTS_PRESETS.deepseek.voices, saved.enVoice) ? saved.enVoice : deepseek.voice;
+  deepseek.enSpeed = validSpeed(saved?.enSpeed, deepseek.speed);
   return result;
 }
 export function validateServiceURL(value) {
@@ -66,13 +74,19 @@ export function validateServiceURL(value) {
   if (url.username || url.password || url.search || url.hash || !(url.protocol === 'https:' || url.protocol === 'http:' && local)) throw new Error('服务地址需使用 HTTPS；只有本机服务可以使用 HTTP。地址不能包含账户、查询参数或片段。');
   return url.href.replace(/\/+$/, '');
 }
-export function selectedSpeechService(settings, translationSettings = {}) {
+export function selectedSpeechService(settings, translationSettings = {}, language) {
   const id = settings.tts.provider;
   const config = { ...settings.tts.providers[id] };
   const preset = TTS_PRESETS[id];
   if (preset.translationKey) {
     const key = translationSettings.providers?.[id]?.key;
     if (!key) throw new Error(`请先在翻译设置中保存 ${preset.translationKey} API Key。`);
+    if (id === 'deepseek') {
+      const english = language === 'en';
+      const voice = english && config.enVoice || config.voice;
+      const speed = english && config.enSpeed || config.speed || settings.tts.speed;
+      return { id, ...preset, voice, speed, key };
+    }
     return { id, ...preset, voice: config.voice, key };
   }
   if (id === 'tencent') {
@@ -90,7 +104,8 @@ export function publicSpeechSettings(settings, translationSettings = {}) {
   const provider = settings.tts.provider;
   let configured = true;
   try { selectedSpeechService(settings, translationSettings); } catch { configured = false; }
-  return { provider, name: TTS_PRESETS[provider].name, configured, speed: settings.tts.speed };
+  const speed = provider === 'deepseek' ? settings.tts.providers.deepseek.speed : settings.tts.speed;
+  return { provider, name: TTS_PRESETS[provider].name, configured, speed: speed ?? settings.tts.speed };
 }
 export async function loadSpeechSettings() {
   const data = await chrome.storage.local.get(SPEECH_SETTINGS_KEY);

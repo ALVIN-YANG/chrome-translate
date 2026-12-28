@@ -1,4 +1,5 @@
 import { loadSpeechSettings, selectedSpeechService, normalizeSpeechSettings } from './speech-config.js';
+import { detectLanguage, normalizeLanguage } from './language.js';
 import { loadSettings } from './settings.js';
 let active = null, pending = null, sequence = 0, creating, closing;
 const SESSION_KEY = 'selection-audio-session';
@@ -54,7 +55,8 @@ export async function speechMessage(message, sender, { trusted, pageSender }) {
   await stopActive(run);
   if (run !== sequence) return { cancelled: true };
   const settings = message.type === 'ct:speech-preview' ? normalizeSpeechSettings(message.settings) : await loadSpeechSettings();
-  const config = selectedSpeechService(settings, await loadSettings());
+  const language = normalizeLanguage(message.language) || detectLanguage(message.text) || 'zh';
+  const config = selectedSpeechService(settings, await loadSettings(), language);
   if (config.protocol === 'system') throw new Error('系统声音应在当前页面中播放。');
   await ensurePlayer();
   if (run !== sequence) return { cancelled: true };
@@ -62,7 +64,7 @@ export async function speechMessage(message, sender, { trusted, pageSender }) {
   await storeActive({ sender: { tab: sender.tab?.id ? { id: sender.tab.id } : undefined, documentId: sender.documentId, url: sender.documentId ? undefined : sender.url }, playId: message.playId, key: message.key });
   if (run !== sequence) return { cancelled: true };
   await notifyOwner({ status: 'loading', playId: message.playId, key: message.key });
-  const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-play', job: { playId: message.playId, key: message.key, text: message.text.trim(), language: message.language, private: Boolean(sender.tab?.incognito), config, speed: settings.tts.speed } });
+  const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ct:audio-play', job: { playId: message.playId, key: message.key, text: message.text.trim(), language, private: Boolean(sender.tab?.incognito), config, speed: config.speed ?? settings.tts.speed } });
   if (result.error) throw new Error(result.error);
   return result;
 }

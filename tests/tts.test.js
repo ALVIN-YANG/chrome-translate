@@ -176,3 +176,20 @@ test('腾讯云只向官方地址发送签名，按语种选精品音色并安�
   }
   await assert.rejects(synthesize({ config, language: 'ja', text: '東京', fetcher: assert.fail }), /其他语种/);
 });
+
+test('DeepSeek 迁移旧音色和语速，按中英文分别解析，无效设置不进入任务', () => {
+  const translation = { providers: { deepseek: { key: 'test' } } };
+  const settings = normalizeSpeechSettings({ tts: { provider: 'deepseek', speed: 1.2, providers: { deepseek: { voice: 'tide' } } } });
+  const select = (language, raw = settings) => {
+    const { voice, speed } = selectedSpeechService(normalizeSpeechSettings(raw), translation, language);
+    return [voice, speed];
+  };
+  assert.deepEqual(select('en'), ['tide', 1.2]);
+  Object.assign(settings.tts.providers.deepseek, { enVoice: 'stella', enSpeed: 0.9, speed: 1 });
+  assert.deepEqual(select('en'), ['stella', 0.9]);
+  assert.deepEqual(select('zh'), ['tide', 1]);
+  assert.deepEqual(select('ja'), ['tide', 1]);
+  assert.equal(settings.tts.speed, 1.2);
+  Object.assign(settings.tts.providers.deepseek, { enVoice: 'invalid', enSpeed: 12 });
+  assert.deepEqual(select('en'), ['tide', 1]);
+});
