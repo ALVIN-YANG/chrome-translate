@@ -1,6 +1,6 @@
-import { collectPageSegments, cleanText, splitPageText, PAGE_BLOCKS } from './page-segments.js';
+import { collectPageSegments, splitPageText, PAGE_BLOCKS } from './page-segments.js';
 import { PageQueue } from './page-queue.js';
-import { normalizeLanguage } from './language.js';
+import { createTranslation, applyReading, restoreOriginal } from './page-render.js';
 
 const SETTLE_MS = 100;
 
@@ -10,6 +10,7 @@ export class PageTranslation {
     this.onState = onState;
     this.records = new Map();
     this.serial = 0;
+    this.reading = { mode: 'bilingual', style: 'plain' };
     this.changedAt = new Map();
     this.queue = new PageQueue(translateBatch, (item, result) => this.complete(item, result), error => {
       this.error = error.message || '翻译未完成，请重试。';
@@ -39,14 +40,18 @@ export class PageTranslation {
       }
     }, { rootMargin: '250px 0px' });
     this.scan();
-    this.observer = new MutationObserver(mutations => {
+    this.observeChanges = mutations => {
       const now = performance.now();
       const mark = element => {
         if (!element) return;
         const block = element.closest(PAGE_BLOCKS) || element;
         this.changedAt.set(block, now);
         const record = this.records.get(block);
-        if (record) { this.discard(record); record.deferred = true; }
+        if (record) {
+          this.discard(record);
+          record.deferred = true;
+          if (record.original) restoreOriginal(record);
+        }
       };
       for (const mutation of mutations) {
         const record = this.records.get(mutation.target);
@@ -65,10 +70,27 @@ export class PageTranslation {
           for (const element of node.querySelectorAll(PAGE_BLOCKS)) mark(element);
         }
       }
+      this.observer.takeRecords(); // 忽略本次恢复原文产生的节点移动。
       this.scheduleScan();
-    });
+    };
+    this.observer = new MutationObserver(this.observeChanges);
     this.observer.observe(this.doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden', 'translate', 'contenteditable'] });
     return this.report();
+  }
+  writeReading(update) {
+    // 先处理网站尚未派发的变化，再排除我们自己折叠、还原原文的同步操作。
+    const pending = this.observer?.takeRecords();
+    if (pending?.length) this.observeChanges(pending);
+    update();
+    this.observer?.takeRecords();
+  }
+  setReading({ mode, style }) {
+    this.reading = { mode, style };
+    if (this.active) this.writeReading(() => {
+      for (const record of this.records.values()) {
+        if (!this.changedAt.has(record.element)) applyReading(record, this.reading);
+      }
+    });
   }
   scheduleScan() {
     if (!this.active || this.scanTimer || !this.changedAt.size) return;
@@ -91,6 +113,8 @@ export class PageTranslation {
   scan() {
     if (!this.active) return;
     const visible = parent => {
+      const original = parent.closest('[data-ct-original]');
+      if (original && this.records.get(original.parentElement)?.original === original) parent = original.parentElement;
       const style = this.doc.defaultView.getComputedStyle(parent);
       return style.display !== 'none' && style.visibility !== 'hidden'
         && (parent.localName === 'br' || [...parent.getClientRects()].some(rect => rect.width > 0 && rect.height > 0));
@@ -100,7 +124,7 @@ export class PageTranslation {
     for (const [element, record] of this.records) {
       if (!current.has(element)) {
         this.discard(record);
-        record.host?.remove();
+        this.removeTranslation(record);
         this.intersection.unobserve(element);
         this.records.delete(element);
       }
@@ -109,11 +133,14 @@ export class PageTranslation {
       const old = this.records.get(segment.element);
       if (old?.text === segment.text) {
         if (old.host && old.host.parentNode !== segment.element) this.repair(old);
-        if (old.deferred) this.enqueue(old);
+        if (old.deferred && !this.changedAt.has(old.element)) {
+          if (old.host) this.writeReading(() => applyReading(old, this.reading));
+          else this.render(old);
+          this.enqueue(old);
+        }
         continue;
       }
-      if (old) this.discard(old);
-      old?.host?.remove();
+      if (old) { this.discard(old); this.removeTranslation(old); }
       const record = { ...segment, id: ++this.serial, chunks: splitPageText(segment.text), results: [] };
       this.records.set(segment.element, record);
       this.intersection.observe(segment.element);
@@ -136,7 +163,7 @@ export class PageTranslation {
     const record = item.record;
     if (!this.active || this.records.get(record.element) !== record || !record.element.isConnected) return;
     record.results[item.index] = result;
-    this.render(record);
+    if (!this.changedAt.has(record.element)) this.render(record);
   }
   repair(record) {
     if (this.repairPaused) return;
@@ -152,26 +179,19 @@ export class PageTranslation {
     }
     this.render(record);
   }
-  render(record) {
-    if (record.chunks.some((_, index) => !record.results[index])) return;
+  removeTranslation(record) {
+    if (record.original) this.writeReading(() => restoreOriginal(record));
     record.host?.remove();
     record.host = null;
-    const text = record.results.map(part => part.text).join('\n');
-    if (cleanText(text) !== record.text && !record.results.every(part => normalizeLanguage(part.detected) === this.context.target)) {
-      const host = this.doc.createElement('span');
-      host.dataset.ctOwned = 'translation';
-      const shadow = host.attachShadow({ mode: 'open' });
-      const style = this.doc.createElement('style');
-      style.textContent = ':host{display:block!important;margin:8px 0 12px!important;padding:0!important;border:0!important;background:transparent!important;font-size:1em!important;line-height:1.65!important;color:inherit!important}span{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}';
-      const translation = this.doc.createElement('span');
-      translation.textContent = text;
-      translation.lang = this.context.target;
-      translation.dir = 'auto';
-      translation.setAttribute('aria-label', '译文');
-      shadow.append(style, translation);
-      record.host = host;
-      record.element.append(host);
-    }
+  }
+  render(record) {
+    if (record.chunks.some((_, index) => !record.results[index])) return;
+    this.removeTranslation(record);
+    record.host = createTranslation(record, this.context.target);
+    if (record.host) this.writeReading(() => {
+      record.element.append(record.host);
+      applyReading(record, this.reading);
+    });
     this.report();
   }
   stop() {
@@ -182,7 +202,7 @@ export class PageTranslation {
     clearTimeout(this.scanTimer);
     this.scanTimer = null;
     this.changedAt.clear();
-    for (const record of this.records.values()) record.host?.remove();
+    for (const record of this.records.values()) this.removeTranslation(record);
     this.records.clear();
     this.error = '';
     return this.report();

@@ -5,12 +5,12 @@ import { defaultSettings, loadSettings, providerChanges, updateSettings } from '
 beforeEach(() => updateSettings(defaultSettings()));
 
 test('局部保存保留网页偏好、其他服务和同服务模型，允许明确清空Key', async () => {
-  await updateSettings({ provider: 'zhipu', page: { target: 'ja', floating: false }, providers: {
+  await updateSettings({ provider: 'zhipu', page: { hover: true, mode: 'only', style: 'quote', target: 'ja', floating: false }, providers: {
     deepseek: { key: 'old-fixture', model: 'custom-model' }, zhipu: { key: 'other-fixture' },
   } });
   const saved = await updateSettings({ providers: { deepseek: { key: ' new-fixture ' } } });
   assert.equal(saved.provider, 'zhipu');
-  assert.deepEqual(saved.page, { target: 'ja', floating: false, selection: true });
+  assert.deepEqual(saved.page, { hover: true, mode: 'only', style: 'quote', target: 'ja', floating: false, selection: true });
   assert.deepEqual(saved.providers.deepseek, { key: 'new-fixture', model: 'custom-model' });
   assert.equal(saved.providers.zhipu.key, 'other-fixture');
   assert.equal((await updateSettings({ providers: { deepseek: { key: '' } } })).providers.deepseek.key, '');
@@ -33,6 +33,6 @@ test('预览中并发局部更新互不覆盖，返回对象不暴露可改写�
   const [returned] = await Promise.all([updateSettings({ page: { target: 'ja' } }), updateSettings({ page: { floating: false } })]);
   returned.page.target = 'ru'; returned.providers.deepseek.key = 'mutated-fixture';
   const saved = await loadSettings();
-  assert.deepEqual(saved.page, { target: 'ja', selection: true, floating: false });
+  assert.deepEqual(saved.page, { hover: false, mode: 'bilingual', style: 'plain', target: 'ja', selection: true, floating: false });
   assert.equal(saved.providers.deepseek.key, '');
 });

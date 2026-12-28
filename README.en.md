@@ -63,6 +63,10 @@ System speech selects device-local voices. Translation language support does not
 
 Use **翻译当前网页** in the toolbar menu, the floating shortcut, the context menu, or **Alt+A**. Translations appear below the originals. Repeat the action to restore the page. On macOS, use Option for Alt.
 
+Choose bilingual or translation-only reading and a plain, highlighted, underlined or quoted translation style in the popup. Changing the display reuses existing results. Translation-only mode collapses simple paragraphs after successful translation and keeps originals with links, code or controls visible.
+
+For a single paragraph, enable Shift-hover in the popup (off by default). With page translation off, hold Shift over a paragraph to show its translation. Release Shift to dismiss it.
+
 The default scope prioritizes article content and translates near the viewport, continuing as you scroll. **翻译整个页面** or **Alt+W** broadens the scope. Code, forms, inputs, editable regions, and explicitly excluded content remain untouched. Links, formatting, and page events are preserved.
 
 ![Bilingual webpage](docs/assets/webpage.png)

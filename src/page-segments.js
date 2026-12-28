@@ -37,10 +37,10 @@ export function pageRoots(doc, scope = 'smart') {
 }
 
 // 只收集文本，不改写源节点；链接、格式、输入框及页面事件继续属于网站。
-export function collectPageSegments(doc, scope = 'smart', visible = () => true) {
+export function collectPageSegments(doc, scope = 'smart', visible = () => true, roots = pageRoots(doc, scope)) {
   const groups = new Map();
   const proseCache = new WeakMap();
-  for (const root of pageRoots(doc, scope)) {
+  for (const root of roots) {
     if (!root) continue;
     const walker = doc.createTreeWalker(root, 1 | 4); // 元素和文字：换行元素本身没有文本节点。
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -67,4 +67,17 @@ export function collectPageSegments(doc, scope = 'smart', visible = () => true) 
   }
   return [...groups].map(([element, parts]) => ({ element, text: cleanText(parts.join('')) }))
     .filter(segment => /\p{Letter}/u.test(segment.text));
+}
+
+export function hoverBlock(node) {
+  if (!node || node.closest(`code,${ALWAYS_SKIP},${CHROME_SKIP}`)) return null;
+  const block = node.closest(PAGE_BLOCKS);
+  if (!block || block.matches('body,main,section,article') || block.querySelector(PAGE_BLOCKS)) return null;
+  return block;
+}
+
+export function hoverSegment(element) {
+  if (!element.isConnected || hoverBlock(element) !== element) return null;
+  const visible = node => node.checkVisibility({ checkVisibilityCSS: true });
+  return collectPageSegments(element.ownerDocument, 'smart', visible, [element]).find(row => row.element === element);
 }

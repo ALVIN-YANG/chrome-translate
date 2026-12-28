@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { unzipSync } from 'fflate';
 import { packageExtension } from '../../scripts/package.mjs';
 import { startFixtureServer } from './fixture-server.js';
+import reading from '../../scripts/browser-reading.mjs';
 import pronunciation from '../../scripts/browser-pronunciation.mjs';
 import workspace from '../../scripts/browser-workspace-smoke.mjs';
 import sourceInput from '../../scripts/browser-source-input-smoke.mjs';
@@ -43,6 +44,7 @@ for (const [name, bytes] of Object.entries(unzipSync(await readFile(join(release
 await writeFile(join(artifactPath, 'package-result.json'), JSON.stringify(packaged, null, 2) + '\n');
 
 for (const [name, scenario, entry] of [
+  ['reading', reading, 'article.html'],
   ['pronunciation', pronunciation, 'article.html'],
   ['workspace', workspace, 'index.html'],
   ['source-input', sourceInput, 'index.html'],

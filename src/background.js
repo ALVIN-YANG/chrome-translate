@@ -114,9 +114,11 @@ chrome.tabs.onRemoved.addListener(tabId => {
 });
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local' || !changes[SETTINGS_KEY] && !changes[SPEECH_SETTINGS_KEY]) return;
+  const change = changes[SETTINGS_KEY];
+  const clearCache = JSON.stringify(change?.oldValue?.providers) !== JSON.stringify(change?.newValue?.providers);
   const settings = safeSettings(await loadSettings());
   settings.speech = publicSpeechSettings(await loadSpeechSettings(), await loadSettings());
   chrome.runtime.sendMessage({ type: 'ct:voice-settings', settings: settings.speech }).catch(() => {});
   const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
-  await Promise.allSettled(tabs.map(tab => chrome.tabs.sendMessage(tab.id, { type: 'ct:settings', settings }, { frameId: 0 })));
+  await Promise.allSettled(tabs.map(tab => chrome.tabs.sendMessage(tab.id, { type: 'ct:settings', settings, clearCache }, { frameId: 0 })));
 });

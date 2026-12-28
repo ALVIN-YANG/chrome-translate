@@ -22,12 +22,19 @@ async function refresh() {
   catch { available = false; status('此页暂不能翻译。请刷新普通网页后重试；内置页、插件市场和 PDF 不支持。'); }
   render();
 }
+const toggles = ['selection', 'floating', 'hover'];
+function renderPreferences() {
+  $('provider').value = settings.provider;
+  for (const key of ['target', 'style']) $(key).value = settings.page[key];
+  for (const key of toggles) $(key).checked = settings.page[key];
+  for (const button of $('mode').children) button.setAttribute('aria-pressed', String(settings.page.mode === button.dataset.mode));
+}
 async function update(patch) {
   try {
     settings = await pageRpc('ct:settings-update', patch);
     // 等当前页收到变更，不自动再次发送旧网页。
     await refresh();
-  } catch (error) { status(error.message, true); }
+  } catch (error) { renderPreferences(); status(error.message, true); }
 }
 async function command(scope) {
   if (busy) return;
@@ -43,15 +50,17 @@ async function initialize() {
     $('provider').add(option);
   }
   for (const [id, language] of Object.entries(LANGUAGES)) $('target').add(new Option(language.label, id));
-  $('provider').value = settings.provider;
-  $('target').value = settings.page.target;
-  $('selection').checked = settings.page.selection;
-  $('floating').checked = settings.page.floating;
+  renderPreferences();
+  for (const button of $('mode').children) button.addEventListener('click', () => {
+    for (const option of $('mode').children) option.setAttribute('aria-pressed', String(option === button));
+    update({ page: { mode: button.dataset.mode } });
+  });
+  $('style').addEventListener('change', () => update({ page: { style: $('style').value } }));
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   await refresh();
   $('provider').addEventListener('change', () => update({ provider: $('provider').value }));
   $('target').addEventListener('change', () => update({ page: { target: $('target').value } }));
-  for (const key of ['selection', 'floating']) $(key).addEventListener('change', () => update({ page: { [key]: $(key).checked } }));
+  for (const key of toggles) $(key).addEventListener('change', () => update({ page: { [key]: $(key).checked } }));
   $('translate').addEventListener('click', () => command('smart'));
   $('all').addEventListener('click', async () => {
     // 全页面模式始终开启；已经翻译正文时先恢复，再切换范围。

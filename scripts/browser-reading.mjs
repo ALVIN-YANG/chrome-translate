@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+
+export default async function reading(page) {
+  const context = page.context(), worker = context.serviceWorkers()[0];
+  const calls = [];
+  const translate = text => {
+    if (text.startsWith('Reading with')) return '用双语对照阅读';
+    if (text.startsWith('A good')) return '好的翻译会保留原文，方便你在阅读时对照两种语言。';
+    if (text.startsWith('This paragraph')) return '这一段保留了可点击的链接和原有的排版。';
+    if (text.startsWith('Use the')) return '使用 Array.map() 方法转换每个元素。';
+    if (text.startsWith('We use')) return '我们用回溯法探索每一条可能的路径。';
+    if (text.startsWith('Updated')) return '更新后的段落。';
+    return text;
+  };
+  await context.route('https://edge.microsoft.com/translate/translatetext?*', route => {
+    const texts = route.request().postDataJSON();
+    calls.push(...texts);
+    return route.fulfill({ json: texts.map(text => ({
+      detectedLanguage: { language: 'en' }, translations: [{ text: translate(text), to: 'zh-Hans' }],
+    })) });
+  });
+  await page.locator('.float').waitFor();
+  const first = page.locator('#first'), original = await page.locator('main').innerHTML();
+  const hover = async selector => {
+    await page.locator(selector).hover();
+    await page.keyboard.down('Shift');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('Shift');
+  };
+  await hover('#first');
+  assert.equal(calls.length, 0, '默认按 Shift 不翻译');
+  const popup = await context.newPage();
+  const [tab] = await worker.evaluate(url => chrome.tabs.query({ url }), page.url());
+  await worker.evaluate(id => chrome.tabs.update(id, { active: true }), tab.id);
+  await popup.goto(await worker.evaluate(() => chrome.runtime.getURL('popup.html')));
+  await popup.waitForFunction(() => !document.getElementById('translate').disabled);
+  assert.ok((await popup.locator('body').boundingBox()).height <= 600);
+  await popup.locator('#hover').check();
+  await popup.locator('#style').selectOption('quote');
+  await popup.reload();
+  await popup.waitForFunction(() => document.getElementById('style').value === 'quote');
+  assert.ok(await popup.locator('#hover').isChecked());
+  await page.bringToFront();
+  await hover('form p');
+  await hover('#code');
+  await hover('[translate=no]');
+  await first.hover();
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })));
+  await page.waitForTimeout(350);
+  assert.equal(calls.length, 0, '不处理表单、代码、显式排除和网页合成事件');
+  await page.keyboard.down('Shift');
+  await first.locator('[aria-label="译文"]').waitFor();
+  assert.deepEqual(calls, [await first.textContent()]);
+  await page.keyboard.up('Shift');
+  await first.locator('[data-ct-owned]').waitFor({ state: 'detached' });
+  await page.locator('.float').click();
+  await page.locator('#linked [data-style=quote]').waitFor();
+  assert.equal(calls.filter(s => s.startsWith('A good')).length, 1, '整页复用悬停缓存');
+  const count = calls.length;
+  await page.screenshot({ caret: 'initial', path: 'output/playwright/reading.png' });
+  await popup.getByRole('button', { name: '仅译文' }).click();
+  await first.locator('[data-only]').waitFor();
+  assert.equal(await first.locator('[data-ct-original]').isVisible(), false);
+  assert.ok(await page.locator('#article-link').isVisible());
+  assert.ok(await page.locator('#inline-code code').isVisible());
+  assert.equal(await page.locator('#linked [data-only]').count(), 0);
+  await popup.locator('#style').selectOption('highlight');
+  await first.locator('[data-style=highlight]').waitFor();
+  await page.waitForTimeout(350);
+  assert.equal(calls.length, count);
+  await popup.getByRole('button', { name: '双语对照' }).click();
+  await page.locator('main [data-ct-original]').first().waitFor({ state: 'detached' });
+  await page.locator('.float').click();
+  assert.equal(await page.locator('main').innerHTML(), original);
+  await popup.getByRole('button', { name: '仅译文' }).click();
+  await page.locator('.float').click();
+  await first.locator('[data-only]').waitFor();
+  assert.equal(calls.length, count);
+  await first.evaluate(el => el.querySelector('[data-ct-original]').firstChild.data = 'Updated while hidden.');
+  await first.locator('[aria-label="译文"]').filter({ hasText: '更新后的段落' }).waitFor();
+  await first.locator('[data-only]').waitFor();
+  await first.evaluate(el => el.querySelector('[data-ct-owned]').remove());
+  await first.locator('[data-only]').waitFor();
+  assert.equal(calls.length, count + 1);
+  await page.locator('.float').click();
+  assert.equal(await first.innerHTML(), 'Updated while hidden.');
+  assert.equal(await page.locator('main [data-ct-original]').count(), 0);
+  await popup.close();
+  return { status: 'passed', mode: 'reading-controls', checks: ['默认关闭', '可信悬停', '排除表单、代码', '松开恢复', '偏好持久化', '缓存复用', '保留交互', '切换样式', '动态更新与修复', '恢复原节点'] };
+}

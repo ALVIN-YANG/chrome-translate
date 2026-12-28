@@ -3,7 +3,7 @@ export const SETTINGS_KEY = 'translation-settings-v1';
 export function defaultSettings() {
   return {
     provider: 'microsoft',
-    page: { target: 'zh', selection: true, floating: true },
+    page: { target: 'zh', selection: true, floating: true, hover: false, mode: 'bilingual', style: 'plain' },
     providers: {
       microsoft: {},
       baidu: { appid: '', key: '' },
@@ -21,7 +21,9 @@ export function normalizeSettings(raw) {
   if (Object.hasOwn(result.providers, raw?.provider)) result.provider = raw.provider;
   const targets = ['zh', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'ru', 'it', 'ar', 'hi', 'th', 'vi', 'id'];
   if (targets.includes(raw?.page?.target)) result.page.target = raw.page.target;
-  for (const key of ['selection', 'floating']) {
+  if (raw?.page?.mode === 'only') result.page.mode = 'only';
+  if (['plain', 'highlight', 'underline', 'quote'].includes(raw?.page?.style)) result.page.style = raw.page.style;
+  for (const key of ['selection', 'floating', 'hover']) {
     if (typeof raw?.page?.[key] === 'boolean') result.page[key] = raw.page[key];
   }
   for (const [provider, fields] of Object.entries(result.providers)) {

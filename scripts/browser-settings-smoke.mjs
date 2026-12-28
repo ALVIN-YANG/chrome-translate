@@ -19,7 +19,7 @@ export default async function settingsPersistence(page) {
         const { 'translation-settings-v1': settings } = await chrome.storage.local.get('translation-settings-v1');
         return settings.page;
       });
-      assert.deepEqual(result, { target: 'ja', selection: true, floating: false }, `第 ${round + 1} 轮并发保存须同时保留两个改动`);
+      assert.deepEqual(result, { hover: false, mode: 'bilingual', style: 'plain', target: 'ja', selection: true, floating: false }, `第 ${round + 1} 轮并发保存须同时保留两个改动`);
     }
     await popup.reload();
     await popup.waitForFunction(() => document.getElementById('target').value === 'ja');
@@ -48,7 +48,7 @@ export default async function settingsPersistence(page) {
       return { provider: settings.provider, page: settings.page, firstKeySaved: settings.providers.deepseek.key === 'fixture-first-key',
         secondKeySaved: settings.providers.zhipu.key === 'fixture-second-key', model: settings.providers.deepseek.model };
     });
-    assert.deepEqual(final, { provider: 'zhipu', page: { target: 'fr', selection: true, floating: true },
+    assert.deepEqual(final, { provider: 'zhipu', page: { target: 'fr', selection: true, floating: true, hover: false, mode: 'bilingual', style: 'plain' },
       firstKeySaved: true, secondKeySaved: true, model: 'fixture-custom-model' }, '旧设置页只保存实际编辑的字段，保留另一页已保存的配置');
     return { status: 'passed', mode: 'real-extension-local-storage', checks: ['五轮并发网页偏好不丢更新', '重新打开保留配置', '跨页保存保留其他Key', '同服务独立字段不互相覆盖', '保留最新服务和网页偏好', '保存凭据不切换当前翻译服务'] };
   } finally { for (const openedPage of opened.reverse()) await openedPage.close(); }

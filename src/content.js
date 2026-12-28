@@ -1,3 +1,4 @@
+import { bindPageHover } from './page-hover.js';
 import { renderSelection } from './selection-view.js';
 import { showPronunciation } from './pronunciation-view.js';
 import css from './page.css';
@@ -187,12 +188,15 @@ async function initialize() {
       if (version === notePlacement && !note.hidden) { note.style.left = `${x}px`; note.style.top = `${y}px`; note.style.right = 'auto'; }
     });
   }
-  function start(scope = 'smart') { return pageTranslation.start({ provider: settings.provider, target: settings.page.target }, scope); }
+  const stopHover = bindPageHover(pageTranslation, () => settings, notify);
+  function start(scope = 'smart') { stopHover(); return pageTranslation.start({ provider: settings.provider, target: settings.page.target }, scope); }
   function toggle(scope = 'smart') { return pageTranslation.active ? pageTranslation.stop() : start(scope); }
   function applySettings(next) {
     const changed = next.provider !== settings.provider || next.page.target !== settings.page.target;
     if (JSON.stringify(next.speech) !== JSON.stringify(settings.speech)) speech.stop();
+    stopHover();
     settings = next;
+    pageTranslation.setReading(settings.page);
     $('.float').hidden = !settings.page.floating;
     if (!settings.page.selection) $('.selection-bar').hidden = true;
     // 更改服务只影响下一次主动翻译，不把已经显示的网页自动转发给新服务。
@@ -258,16 +262,17 @@ async function initialize() {
     pageAddress = next; hashRoute = nextHashRoute;
     if (anchorChange) return;
     close(); selected = null;
+    stopHover();
     pageTranslation.stop();
     pageTranslation.queue.cache.clear();
   });
-  window.addEventListener('pagehide', () => { close(); pageTranslation.stop(); });
+  window.addEventListener('pagehide', () => { close(); stopHover(); pageTranslation.stop(); });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     if (message.type === 'ct:status') respond(pageTranslation.report());
     if (message.type === 'ct:toggle') respond(toggle(message.scope));
     if (message.type === 'ct:start') respond(start(message.scope));
     if (message.type === 'ct:selection-open') { openSelection(message.text); respond({}); }
-    if (message.type === 'ct:settings') { pageTranslation.queue.cache.clear(); applySettings(message.settings); respond({}); }
+    if (message.type === 'ct:settings') { if (message.clearCache) pageTranslation.queue.cache.clear(); applySettings(message.settings); respond({}); }
   });
 }

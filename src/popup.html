@@ -1,15 +1,33 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网页翻译</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><img src="icons/32.png" alt="" width="28" height="28"><div><h1>翻译</h1><p>保留原文，顺着读</p></div><button id="settings" aria-label="服务设置" title="服务设置">设置</button></header>
+<header><img src="icons/32.png" alt="" width="28" height="28"><h1>网页翻译</h1><button id="settings" aria-label="服务设置" title="服务设置">设置</button></header>
 <main>
 <button id="open" class="workspace-link" type="button"><span data-icon="translate-entry"></span><span class="workspace-label">打开翻译界面</span><span data-icon="external"></span></button>
-<label for="provider">翻译服务</label><select id="provider" aria-label="翻译服务"></select>
-<label for="target">网页译成</label><select id="target" aria-label="网页目标语言"></select>
+<section>
+<div class="fields">
+  <label>翻译服务<select id="provider" aria-label="翻译服务"></select></label>
+  <label>网页译成<select id="target" aria-label="网页目标语言"></select></label>
+</div>
+<div class="reading">
+  <div id="mode" role="group" aria-label="阅读模式">
+    <button data-mode="bilingual" aria-pressed="true">双语对照</button>
+    <button data-mode="only" aria-pressed="false" title="含链接、代码或控件的段落会保留原文">仅译文</button>
+  </div>
+  <select id="style" aria-label="译文样式">
+    <option value="plain">默认样式</option><option value="highlight">高亮</option>
+    <option value="underline">下划线</option><option value="quote">引用线</option>
+  </select>
+</div>
 <button id="translate" class="primary" disabled>翻译当前网页</button>
 <p id="status" role="status">正在连接当前网页…</p>
 <button id="all" class="text-button" hidden>翻译整个页面（含导航和侧栏）</button>
-<div class="preferences"><label><span>划词翻译<small>翻译、朗读</small></span><input id="selection" type="checkbox" role="switch"></label><label><span>网页右侧按钮</span><input id="floating" type="checkbox" role="switch"></label></div>
-<button id="voice-settings" class="secondary" style="margin-bottom:8px">朗读声音设置 <span aria-hidden="true">↗</span></button>
-<p class="hint">Alt+A 翻译 / 原文 · Alt+W 整个页面<br>开启后，仅发送待翻译文字给所选服务</p>
+</section>
+<section class="preferences">
+  <label><span>按住 <kbd>Shift</kbd> 悬停翻译</span><input id="hover" type="checkbox" role="switch"></label>
+  <label>划词翻译<input id="selection" type="checkbox" role="switch"></label>
+  <label>网页右侧按钮<input id="floating" type="checkbox" role="switch"></label>
+  <button id="voice-settings">朗读声音设置 <span aria-hidden="true" data-icon="external"></span></button>
+</section>
+<p class="hint">Alt+A 翻译或恢复原文 · Alt+W 翻译整个页面<br>待翻译文字将发送给所选服务</p>
 </main><script type="module" src="popup.js"></script></body></html>
