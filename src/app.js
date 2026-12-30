@@ -15,7 +15,7 @@ const result = $('result-text');
 // 主界面和设置使用同一服务列表，新增服务时不会遗漏其中一个入口。
 for (const [id, provider] of Object.entries(PROVIDERS)) {
   const button = document.createElement('button');
-  button.type = 'button'; button.dataset.provider = id;
+  button.type = 'button'; button.dataset.provider = id; button.disabled = true;
   button.textContent = provider.name;
   button.setAttribute('aria-pressed', String(id === 'microsoft'));
   document.querySelector('.provider-tabs').append(button);
@@ -324,6 +324,7 @@ async function init() {
   try { settings = await loadSettings(); }
   catch { notice('暂时无法读取已保存的配置，请重新打开扩展页面后重试。'); }
   ready = true; input.disabled = false; $('source-language').disabled = false;
+  for (const button of document.querySelectorAll('[data-provider], #config-shortcut, #open-settings')) button.disabled = false;
   renderProvider();
   const saved = loadWorkspace();
   if (saved) restoreWorkspace(saved);

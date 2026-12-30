@@ -57,6 +57,7 @@ export default async (page) => {
     await page.getByRole('button', { name: '清空', exact: true }).click();
   }
   await page.reload();
+  await page.locator('#source-text:enabled').waitFor();
   assert(await page.getByRole('button', { name: 'Gemini', exact: true }).getAttribute('aria-pressed') === 'true', '服务选择应在刷新后保留');
   const persisted = await page.evaluate(() => chrome.storage.local.get('translation-settings-v1'));
   const saved = persisted['translation-settings-v1'].providers;
@@ -78,6 +79,7 @@ export default async (page) => {
   await page.reload();
   await page.getByRole('button', { name: '智谱', exact: true }).click();
   await page.getByRole('button', { name: '设置', exact: true }).click();
+  assert(await page.getByRole('combobox', { name: '当前配置服务' }).inputValue() === 'zhipu', '刷新后的首次点击应打开所选服务的设置');
   await page.screenshot({ path: 'output/playwright/free-provider-settings.png', animations: 'disabled' });
   await page.getByRole('button', { name: '关闭服务设置' }).click();
   assert(errors.length === 0, errors.join('; '));
