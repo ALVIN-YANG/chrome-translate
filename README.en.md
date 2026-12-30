@@ -29,16 +29,19 @@ To update, replace or rebuild the files in the same folder, reload the extension
 
 ## Bilingual webpages
 
+**Click the floating button** to translate the article. Click again to restore the original. Hover to reveal shortcuts for the text workspace and the **control panel**, or right-click the button to open the panel directly.
+
 <p align="center">
-  <a href="docs/assets/webpage.webp"><img src="docs/assets/webpage.webp" width="640" alt="The first starlight with inline Chinese translations and the Translate and Listen controls above the selected word epoch"></a>
+  <a href="docs/assets/webpage.webp"><img src="docs/assets/webpage.webp" width="704" alt="The first starlight with inline Chinese translations and a floating control panel for provider, language, reading mode and style"></a>
 </p>
 
 | To do this | Use |
 | --- | --- |
 | Read an article in two languages | <kbd>Alt</kbd> + <kbd>A</kbd> or the round button on the page. Repeat to restore the original. |
-| Read one paragraph | Enable Shift-hover in the menu. With page translation off, hold <kbd>Shift</kbd> over a paragraph. Release to dismiss. |
+| Change provider or target language | Choose in the panel, then click **翻译当前网页**. Changing either restores the original. Text goes to the new provider only when you start translation. |
+| Read one paragraph | Enable Shift-hover in the control panel. With page translation off, hold <kbd>Shift</kbd> over a paragraph. Release to dismiss. |
 | Include navigation and sidebars | <kbd>Alt</kbd> + <kbd>W</kbd> or **翻译整个页面** in the menu. |
-| Hide the original | Switch between **双语对照** (bilingual) and **仅译文** (translation only). Choose plain, highlight, underline or quote styling. |
+| Hide the original | Switch between **双语对照** (bilingual) and **仅译文** (translation only) in the panel. Both modes and all four styles reuse existing translations. |
 
 ### Select, translate, listen
 

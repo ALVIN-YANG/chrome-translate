@@ -32,7 +32,7 @@ const article = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Orb
     box-shadow:inset 4px 3px 6px #d3f4ff,0 -6px 30px #9cdeff75}
   section::after{width:520px;height:106px;right:-5%;top:42%;transform:rotate(-23deg);border:1px solid #d6edff94;mask-image:linear-gradient(transparent 26%,black 72%)}
   i{position:absolute;top:55px;right:13%;height:9px;width:9px;border-radius:50%;background:white;box-shadow:0 0 13px #fff}
-  p{margin:38px 7%;max-width:34em}
+  p{margin:28px 5%;max-width:calc(95% - 420px)}
   a{color:#245fd2;text-underline-offset:4px}
 </style><body><main>
 <section><i></i><nav>Orbit &nbsp; / &nbsp; Sky notes &nbsp; 01</nav><h1>${paragraphs[0][0]}</h1></section>
@@ -44,7 +44,7 @@ const dist = resolve('dist');
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const context = await chromium.launchPersistentContext('', {
   channel: 'chromium', headless: true, deviceScaleFactor: 1, reducedMotion: 'reduce',
-  viewport: { width: 860, height: 594 },
+  viewport: { width: 994, height: 624 },
   args: ['--disable-gpu', `--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
 });
 context.setDefaultTimeout(8000);
@@ -89,9 +89,10 @@ try {
   await page.mouse.move(0, 0);
   await page.locator('p [data-style=quote]').nth(1).waitFor();
   assert.deepEqual(await page.locator('[aria-label="译文"]').allTextContents(), [...translations.values()]);
-  await page.locator('#term').dblclick();
-  const toolbar = page.getByRole('toolbar', { name: '划词操作' });
-  await toolbar.waitFor();
+  await page.locator('.float').hover();
+  await page.getByRole('button', { name: '控制面板', exact: true }).click();
+  await page.getByRole('dialog', { name: '网页翻译' }).getByRole('button', { name: '显示原文' }).waitFor();
+  await page.mouse.move(0, 0);
   await shot(page, 'webpage');
 
   const app = await context.newPage();
@@ -109,6 +110,7 @@ try {
   await page.goto('https://orbit.test/notes');
   await page.locator('[data-ct-owned="controls"]').waitFor({ state: 'attached' });
   await page.locator('#term').dblclick();
+  const toolbar = page.getByRole('toolbar', { name: '划词操作' });
   await toolbar.getByRole('button', { name: '翻译选中文字' }).click();
   await page.mouse.move(0, 0);
   await page.locator('.source-ipa span').nth(1).waitFor();
