@@ -10,7 +10,7 @@ import { resolveInputMode, buildTermEntries, mergeCandidates, termNotes } from '
 import { parseDictionary, dictionaryUrl } from './dictionary.js';
 import { UnifiedSpeech } from './unified-speech.js';
 import { icon } from './icons.js';
-import { bindFloatingButton } from './floating-button.js';
+import { bindPageControls, controlsMarkup } from './page-controls.js';
 import { computePosition, offset, flip, shift, size } from '@floating-ui/dom';
 
 if (!globalThis.__ctPageLoaded) {
@@ -23,7 +23,7 @@ async function initialize() {
   host.dataset.ctOwned = 'controls';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${css}</style>
-    <button class="float" type="button" aria-label="翻译当前网页" aria-pressed="false" title="翻译当前网页 · 可拖动，方向键微调 · Alt+A">${icon('translate-entry')}</button>
+    ${controlsMarkup}
     <div class="selection-bar" role="toolbar" aria-label="划词操作" hidden>
       <button class="select-action" type="button" aria-label="翻译选中文字">${icon('translate')}<span>翻译</span></button><span class="bar-divider"></span>
       <button class="select-read" type="button" aria-label="朗读选中文字" data-speech="selection" data-label="朗读选中文字">${icon('speaker')}<span>朗读</span></button>
@@ -148,6 +148,7 @@ async function initialize() {
   }
   function openSelection(text = selected?.text) {
     if (!text?.trim()) return;
+    controls.close();
     rememberFocus();
     speech.stop();
     controller.reset();
@@ -168,13 +169,7 @@ async function initialize() {
   }
   let notePlacement = 0;
   const pageTranslation = new PageTranslation(document, (texts, context, signal) => pageRpc('ct:page-translate', { texts, provider: context.provider, to: context.target }, signal), state => {
-    const floating = $('.float');
-    floating.classList.toggle('active', state.active);
-    if (floating.getAttribute('aria-pressed') !== String(state.active)) {
-      floating.setAttribute('aria-pressed', String(state.active));
-    }
-    floating.setAttribute('aria-label', state.active ? '显示原文' : '翻译当前网页');
-    floating.title = state.active ? `显示原文 · 已翻译 ${state.translated} 段 · 可拖动，方向键微调 · Alt+A` : '翻译当前网页 · 可拖动，方向键微调 · Alt+A';
+    controls.report(state);
     $('.page-note').hidden = !state.error && !state.empty;
     $('.page-message').textContent = state.error || '未找到可翻译的正文，可以尝试翻译整个页面。';
     $('.page-retry').hidden = !state.error;
@@ -197,16 +192,20 @@ async function initialize() {
     stopHover();
     settings = next;
     pageTranslation.setReading(settings.page);
-    $('.float').hidden = !settings.page.floating;
+    controls.sync(settings);
     if (!settings.page.selection) $('.selection-bar').hidden = true;
     // 更改服务只影响下一次主动翻译，不把已经显示的网页自动转发给新服务。
     if (changed && pageTranslation.active) { pageTranslation.stop(); notify('服务或目标语言已更改，请重新开启网页翻译。'); }
   }
   const trustedAction = action => event => { if (event.isTrusted) action(event); };
+  const controls = bindPageControls(root, {
+    position: floatingPosition, onMove: placePageNote, toggle, start, applySettings, notify,
+    onOpen: () => {
+      if (!$('.panel').hidden) close();
+      $('.selection-bar').hidden = true;
+    },
+  });
   applySettings(settings);
-  bindFloatingButton($('.float'), { position: floatingPosition,
-    save: position => pageRpc('ct:floating-position-save', { position }).catch(error => notify(error.message)), onMove: placePageNote });
-  $('.float').addEventListener('click', trustedAction(() => toggle()));
   $('.select-action').addEventListener('click', trustedAction(() => openSelection()));
   $('.select-read').addEventListener('click', trustedAction(() => selected && read(selected.text, detectLanguage(selected.text) || 'zh', 'selection')));
   $('.voice-settings').addEventListener('click', trustedAction(() => pageRpc('ct:voice-open').catch(error => notify(error.message))));
@@ -243,7 +242,7 @@ async function initialize() {
     $('.selection-bar').hidden = false;
   }
   document.addEventListener('pointerup', selectionAction);
-  document.addEventListener('keyup', event => { if (event.key === 'Escape') close(event.composedPath().includes(host)); else if (event.key === 'Shift' || event.shiftKey) selectionAction(event); });
+  document.addEventListener('keyup', event => { if (event.key === 'Escape' && !controls.escape()) close(event.composedPath().includes(host)); else if (event.key === 'Shift' || event.shiftKey) selectionAction(event); });
   window.addEventListener('scroll', () => { $('.selection-bar').hidden = true; }, { passive: true });
   window.addEventListener('resize', () => { $('.selection-bar').hidden = true; if (!$('.panel').hidden) place($('.panel'), selected?.rect); });
   function isPageAnchor(hash) {
@@ -261,12 +260,12 @@ async function initialize() {
       && next.search === pageAddress.search && !hashRoute && !nextHashRoute;
     pageAddress = next; hashRoute = nextHashRoute;
     if (anchorChange) return;
-    close(); selected = null;
+    controls.close(); close(); selected = null;
     stopHover();
     pageTranslation.stop();
     pageTranslation.queue.cache.clear();
   });
-  window.addEventListener('pagehide', () => { close(); stopHover(); pageTranslation.stop(); });
+  window.addEventListener('pagehide', () => { controls.close(); close(); stopHover(); pageTranslation.stop(); });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     if (message.type === 'ct:status') respond(pageTranslation.report());

@@ -4,7 +4,7 @@ import { DOMParser } from 'linkedom';
 import { collectPageSegments, pageRoots, splitPageText } from '../src/page-segments.js';
 import { PageQueue } from '../src/page-queue.js';
 import { normalizeSettings, defaultSettings } from '../src/settings.js';
-import { safeSettings, validateTranslationMessage, isPageSender } from '../src/page-protocol.js';
+import { pagePreference, safeSettings, validateTranslationMessage, isPageSender } from '../src/page-protocol.js';
 import { translateMicrosoftBatch } from '../src/providers.js';
 const doc = html => new DOMParser().parseFromString(`<html><body>${html}</body></html>`, 'text/html');
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -101,6 +101,17 @@ test('网页仅取得服务可用性和偏好，不能取得 Key、模型或任�
   assert(safe.services.find(service => service.id === 'deepseek').configured);
   assert(!JSON.stringify(safe).includes('secret-key')); assert(!JSON.stringify(safe).includes('private-model')); assert(!JSON.stringify(safe).includes('evil'));
   assert.deepEqual(normalizeSettings({ page: { target: 'unknown', selection: 'false' } }).page, defaultSettings().page);
+});
+
+test('浮球面板只更新单项偏好，不接受密钥、模型或无效值', () => {
+  assert.deepEqual(pagePreference('provider', 'deepseek'), { provider: 'deepseek' });
+  for (const [field, value] of Object.entries({ target: 'ja', mode: 'only', style: 'quote', hover: true, selection: false })) {
+    assert.deepEqual(pagePreference(field, value), { page: { [field]: value } });
+  }
+  for (const [field, value] of [['providers', { deepseek: { key: 'x' } }], ['model', 'x'], ['provider', '__proto__'],
+    ['provider', ['deepseek']], ['target', 'xx'], ['mode', 'unsupported'], ['selection', 'yes'], ['floating', false]]) {
+    assert.throws(() => pagePreference(field, value));
+  }
 });
 
 test('后台校验网页来源和受限翻译消息，不接受子框架、伪造服务及注入配置', () => {

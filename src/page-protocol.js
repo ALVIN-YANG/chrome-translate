@@ -1,5 +1,6 @@
 import { isLanguage } from './language.js';
 import { PROVIDERS } from './providers.js';
+import { normalizeSettings } from './settings.js';
 
 export const MESSAGE_PREFIX = 'ct:';
 export function safeSettings(settings) {
@@ -10,6 +11,17 @@ export function safeSettings(settings) {
       configured: service.fields.filter(field => field.required).every(field => settings.providers[id]?.[field.name]?.trim()) })),
   };
 }
+
+// 网页面板一次只能改一项阅读偏好或服务 ID，不能写入凭据、模型或隐藏浮球。
+export function pagePreference(field, value) {
+  if (field === 'provider' && typeof value === 'string' && Object.hasOwn(PROVIDERS, value)) return { provider: value };
+  if (['target', 'mode', 'style', 'selection', 'hover'].includes(field)) {
+    const page = { [field]: value };
+    if (normalizeSettings({ page }).page[field] === value) return { page };
+  }
+  throw new Error('网页翻译设置无效。');
+}
+
 export function validateTranslationMessage(message) {
   if (!Object.hasOwn(PROVIDERS, message?.provider) || !isLanguage(message.to)
     || typeof message.requestId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(message.requestId)) throw new Error('翻译参数无效。');

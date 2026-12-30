@@ -2,7 +2,7 @@ import { lookupPronunciation } from './pronunciation.js';
 import { createTranslationTabOpener } from '../public/tabs.js';
 import { loadSettings, updateSettings, SETTINGS_KEY } from './settings.js';
 import { translate, translateMicrosoftBatch } from './providers.js';
-import { safeSettings, validateTranslationMessage, isPageSender } from './page-protocol.js';
+import { safeSettings, pagePreference, validateTranslationMessage, isPageSender } from './page-protocol.js';
 import { dictionaryUrl } from './dictionary.js';
 import { SPEECH_SETTINGS_KEY, loadSpeechSettings, saveSpeechSettings, publicSpeechSettings } from './speech-config.js';
 import { speechMessage, stopSpeechForTab } from './cloud-speech-worker.js';
@@ -43,6 +43,13 @@ async function handle(message, sender) {
   }
   if (message.type === 'ct:settings-update' && extensionSender) {
     return safeSettings(await updateSettings({ provider: message.provider, page: message.page }));
+  }
+  if (message.type === 'ct:page-preference' && pageSender) {
+    return safeSettings(await updateSettings(pagePreference(message.field, message.value)));
+  }
+  if (message.type === 'ct:settings-open' && pageSender) {
+    await chrome.runtime.openOptionsPage();
+    return {};
   }
   if (message.type === 'ct:page-command' && extensionSender && Number.isInteger(message.tabId)) {
     return sendPage(message.tabId, { type: 'ct:toggle', scope: message.scope === 'all' ? 'all' : 'smart' });

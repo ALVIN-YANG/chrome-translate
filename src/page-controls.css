@@ -1,0 +1,70 @@
+.float-tools, #page-controls { position: fixed; z-index: 2; line-height: 1.45; text-align: left }
+.float-tools { top: 0; left: 0; width: 0; height: 0 }
+.float-tools .quick {
+  position: fixed; width: 32px; height: 32px; border-radius: 50%; padding: 0;
+  color: #36577f; border: 1px solid #dce6f6; background: #f9fbff;
+  box-shadow: 0 2px 7px #1e41771a, inset 0 1px white;
+}
+.float-tools .quick:hover, .control-toggle[aria-expanded=true] { color: #1c60d7; background: #edf4ff; border-color: #b5ceff }
+.quick:is(:hover,:focus-visible)::after {
+  content: attr(aria-label); position: absolute; right: calc(100% + 9px); pointer-events: none;
+  border-radius: 9px; padding: 6px 10px; font-size: 12px; white-space: nowrap; color: white; background: #1d2c43;
+}
+.near-left .quick::after { left: calc(100% + 9px); right: auto }
+#page-controls {
+  width: min(336px, 100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; padding: 14px; border-radius: 22px;
+  font-size: 13px; color: #1b3152; border: 1px solid #ffffffcf; outline: none;
+  background: linear-gradient(135deg,#e6f3fff5,#f9fbfff7 50%,#edeefef5);
+  box-shadow: inset 0 1px 2px white, 0 1px 4px #142d5612, 0 12px 36px #142e572b;
+  backdrop-filter: blur(24px) saturate(145%);
+}
+#page-controls header, #page-controls footer, .page-switches, .page-switches label, .reading-mode {
+  display: flex; align-items: center; gap: 8px;
+}
+#page-controls header { margin: 0 0 12px 2px }
+#page-controls strong { flex: 1; font-size: 16px; font-weight: 650 }
+.page-logo {
+  display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; color: white;
+  background: linear-gradient(140deg,#599eff,#205ce6); box-shadow: inset 0 1px 2px #fff8, 0 2px 6px #1951ad28;
+}
+#page-controls button { color: #395777; border-radius: 16px; font-size: 13px }
+#page-controls button:enabled:hover { color: #1759d4; background-color: #ffffffed }
+#page-controls .configure { color: #215dc9; background: #ffffffa8; padding-inline: 12px }
+.page-fields { display: grid; grid-template-columns: minmax(0,1fr) 111px; gap: 10px 8px }
+.page-fields label { min-width: 0; color: #526985; font-size: 12px; text-indent: 4px }
+.page-fields select { display: block; width: 100%; height: 37px; font-size: 13px }
+.page-fields label select { margin-top: 5px }
+.reading-mode { padding: 3px; border-radius: 19px; gap: 0; background: #2749880e; box-shadow: inset 0 1px 3px #213b6015 }
+.reading-mode button { flex: 1; padding-inline: 0; white-space: nowrap }
+#page-controls [aria-pressed=true] {
+  background: linear-gradient(150deg,white,#ffffffce); color: #1759d4; font-weight: 600;
+  box-shadow: 0 1px 4px #2336751c, inset 0 1px white;
+}
+.page-switches { justify-content: space-between; padding: 8px 4px; color: #41597a; font-size: 12px }
+.page-switches label { cursor: pointer; min-height: 32px; gap: 6px }
+.page-switches input {
+  appearance: none; cursor: pointer; margin: 0; padding: 2px; height: 18px; width: 30px;
+  background: #a3b3cc; border-radius: 12px;
+}
+.page-switches input::after {
+  content: ""; display: block; width: 14px; height: 14px; border-radius: 50%;
+  background: white; box-shadow: 0 1px 3px #162f5838;
+}
+.page-switches input:checked { background: #3478ee }
+.page-switches input:checked::after { transform: translateX(12px) }
+#page-controls .page-primary, #page-controls .page-primary:enabled:hover {
+  width: 100%; height: 40px; font-size: 14px; color: white; border-radius: 20px; font-weight: 600;
+  background: linear-gradient(#448cff,#2460dd); box-shadow: inset 0 1px 2px #ffffff8c, 0 4px 10px #285cc427;
+}
+#page-controls .page-primary:enabled:hover { filter: brightness(1.06) }
+#page-controls [role=status] { margin: 9px 0 11px; font-size: 12px; text-align: center; color: #556989; overflow-wrap: anywhere }
+#page-controls .warning[role=status] { color: #9c411c }
+#page-controls footer { border-top: 1px solid #456ba31c; padding-top: 9px }
+#page-controls footer button { flex: 1; background: #ffffff8f; min-height: 34px; white-space: nowrap; font-size: 12px }
+#page-controls footer svg { width: 15px; height: 15px }
+@media (prefers-reduced-motion: no-preference) {
+  .page-switches input::after { transition: transform .18s }
+  .quick, #page-controls { animation: control-in .14s ease-out }
+  @keyframes control-in { from { opacity: 0 } to { opacity: 1 } }
+}
