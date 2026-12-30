@@ -13,11 +13,7 @@
     #eff5fd fixed;
   background-attachment: fixed;
 }
-.app-shell { border: none; box-shadow: none; background: transparent }
-.app-header { border: 0; gap: 10px }
-.app-header a { margin-left: auto; text-decoration: none }
 .brand-icon, .heading-mark { border-radius: 30%; background: linear-gradient(145deg,#579fff,#235ce4); color: white; box-shadow: inset 0 1px 2px #ffffff96, 0 4px 10px #1951ad24 }
-.app-shell main { padding-top: 16px }
 .button, .settings-shell button { border-radius: 24px; transition: transform .22s var(--spring), background-color .18s }
 .app-header .button, .settings-shell .secondary, .button-secondary {
   color: #264165;
@@ -33,9 +29,8 @@
 }
 .button-primary:hover:not(:disabled), .settings-shell .primary:hover { filter: brightness(1.05) }
 button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
-.toolbar { margin-bottom: 16px }
 .provider-tabs {
-  position: relative; isolation: isolate; overflow: clip; overflow-clip-margin: 4px; padding: 5px; border-radius: 25px;
+  position: relative; isolation: isolate; overflow: clip; overflow-clip-margin: 4px; border-radius: 25px;
   background: #ffffff4f; backdrop-filter: blur(20px) saturate(140%);
   box-shadow: inset 0 1px 2px #2a53921c, 0 1px 1px white;
 }
@@ -52,7 +47,6 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
 .provider-tabs button:hover { background: #ffffff50 }
 .provider-tabs button[aria-pressed=true] { background: transparent; color: #1658d6 }
 .config-shortcut, .provider-meta { color: #395475 }
-.direction-banner { background: transparent; margin-bottom: 13px; padding: 6px 4px; min-height: 34px; color: #485f80 }
 .editor-panel, .editor-panel.result-panel, .settings-shell main, .settings-dialog {
   border-radius: 24px; background: #ffffffd9; border: 1px solid #ffffffed;
   box-shadow: var(--lift);
@@ -97,9 +91,6 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
 }
 .settings-shell input[type=range]:focus-visible { outline: 2px solid #74a4ff; outline-offset: 3px }
 @media (min-width: 621px) {
-  .app-shell { margin: 16px auto; width: min(100%,1400px) }
-  .source-panel { height: clamp(455px,calc(100vh - 304px),700px) }
-  .editor-panel.result-panel { min-height: clamp(455px,calc(100vh - 304px),700px) }
   .result-panel .result-body:not(.has-result) { flex: 1; justify-content: center }
 }
 @media (max-width: 900px) {
@@ -108,16 +99,8 @@ button:not(:disabled):active, .app-header a:active { transform: scale(.96) }
   .result-actions { gap: 10px; flex-wrap: wrap; flex-shrink: 1 }
 }
 @media (max-width: 620px) {
-  .app-header { padding: 0 14px; gap: 6px }
-  .app-header .button { font-size: 12px; min-height: 34px; padding: 6px 10px; gap: 5px }
-  .app-header .button svg { width: 16px; height: 16px }
-  .brand { gap: 6px }
-  .brand h1 { font-size: 18px }
-  .brand-icon { width: 29px; height: 29px }
   .provider-tabs { border-radius: 21px }
-  .provider-tabs button:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center }
   .provider-tabs::before { transition: none }
-  .direction-banner { padding: 0 }
   .editor-header { flex-wrap: wrap; gap: 6px }
   .settings-header, .settings-footer { padding-block: 15px }
 }

@@ -31,22 +31,20 @@
   <div id="preview-note" class="preview-note" hidden>网页预览模式 · Key 仅保留在当前页面；安装扩展后可保存配置。</div>
   <div class="app-shell">
     <header class="app-header">
-      <div class="brand"><span class="brand-icon" aria-hidden="true"><svg><use href="#i-switch"/></svg></span><h1>翻译</h1><span class="brand-caption">多语言</span></div>
-      <a href="services.html" class="button button-quiet"><svg aria-hidden="true"><use href="#i-speaker"/></svg>朗读声音</a>
-      <button type="button" id="open-settings" class="button button-quiet"><svg aria-hidden="true"><use href="#i-settings"/></svg>设置</button>
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><svg><use href="#i-switch"/></svg></span><h1>翻译</h1></div>
+      <div class="provider-tabs" role="group" aria-label="选择翻译服务"></div>
+      <div class="provider-meta">
+        <span id="provider-badge">免费 · 免 Key</span>
+        <button type="button" id="config-shortcut" class="config-shortcut" aria-describedby="config-label provider-badge"><span class="status-dot"></span><span id="config-label">无需配置</span><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+      </div>
+      <a href="services.html" class="button button-quiet" title="朗读声音"><svg aria-hidden="true"><use href="#i-speaker"/></svg><span>朗读声音</span></a>
+      <button type="button" id="open-settings" class="button button-quiet" title="设置"><svg aria-hidden="true"><use href="#i-settings"/></svg><span>设置</span></button>
     </header>
 
     <main>
-      <section class="toolbar" aria-label="翻译服务">
-        <div class="provider-tabs" role="group" aria-label="选择翻译服务"></div>
-        <div class="provider-meta"><span id="provider-badge">免费 · 免 Key</span><span class="meta-divider"></span><button type="button" id="config-shortcut" class="config-shortcut"><span class="status-dot"></span><span id="config-label">无需配置</span><svg aria-hidden="true"><use href="#i-info"/></svg></button></div>
-      </section>
-
-      <div class="direction-banner"><svg aria-hidden="true"><use href="#i-switch"/></svg><strong id="direction-title">自动翻译</strong><span class="banner-divider"></span><span id="direction-description">中文默认译为英文，其他语言默认译为中文</span></div>
-
       <section class="translation-workspace" aria-label="多语言文本翻译">
         <div class="editor-panel source-panel">
-          <div class="editor-header"><label class="sr-only" for="source-language">原文语言</label><select id="source-language" disabled><option value="auto">自动识别</option></select><span class="panel-label">原文</span></div>
+          <div class="editor-header"><label class="sr-only" for="source-language">原文语言</label><select id="source-language" aria-describedby="direction-title direction-description" disabled><option value="auto">自动识别</option></select><span class="panel-label">原文</span></div>
           <label for="source-text" class="sr-only">输入要翻译的文本</label>
           <div class="source-input"><textarea id="source-text" placeholder="在此输入或粘贴文本…" dir="auto" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="input-hint source-ipa" disabled></textarea>
           <div class="phonetics" id="source-ipa" aria-live="polite"></div></div>
@@ -54,7 +52,7 @@
         </div>
         <div class="between-arrow" aria-hidden="true"><svg><use href="#i-arrow"/></svg></div>
         <div class="editor-panel result-panel">
-          <div class="editor-header"><label class="sr-only" for="target-language">译文语言</label><select id="target-language"><option value="auto">简体中文（自动）</option></select><span id="translation-status" class="translation-status" role="status" aria-live="polite">等待输入</span></div>
+          <div class="editor-header"><label class="sr-only" for="target-language">译文语言</label><select id="target-language" aria-describedby="direction-title direction-description"><option value="auto">简体中文（自动）</option></select><span id="translation-status" class="translation-status" role="status" aria-live="polite">等待输入</span></div>
           <div class="result-toolbar"><span id="result-detail" class="result-detail"></span><div class="result-actions"><button type="button" id="read-result" class="text-button speech-button" data-speech-key="result" aria-label="朗读译文" disabled><svg aria-hidden="true"><use href="#i-speaker"/></svg><span>朗读</span></button><button type="button" id="copy-result" class="text-button" disabled><svg aria-hidden="true"><use href="#i-copy"/></svg><span>复制译文</span></button></div></div>
           <div class="result-body" aria-busy="false">
             <div id="empty-state" class="empty-state"><span class="empty-icon"><svg aria-hidden="true"><use href="#i-text"/></svg></span><p id="empty-title">译文会显示在这里</p><span id="empty-description">自动识别原文，即贴即译</span></div>
@@ -73,7 +71,10 @@
           <p id="speech-status" class="speech-status" role="status" aria-live="polite" hidden></p>
         </div>
       </section>
-      <footer class="workspace-footer"><p id="input-hint"><span class="hint-dot"></span>粘贴或修改文本后，立即翻译</p><span>仅发送给当前选择的翻译服务</span></footer>
+      <footer class="workspace-footer">
+        <p id="input-hint"><span class="hint-dot"></span><strong id="direction-title">自动翻译</strong><span id="direction-description">中文默认译为英文，其他语言默认译为中文</span><span class="sr-only">粘贴或修改文本后，立即翻译</span></p>
+        <span>仅发送给当前选择的翻译服务</span>
+      </footer>
       <div id="page-notice" class="page-notice" role="alert" hidden></div>
     </main>
   </div>
