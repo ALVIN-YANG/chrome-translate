@@ -52,7 +52,7 @@ async function handle(message, sender) {
     return {};
   }
   if (message.type === 'ct:page-command' && extensionSender && Number.isInteger(message.tabId)) {
-    return sendPage(message.tabId, { type: 'ct:toggle', scope: message.scope === 'all' ? 'all' : 'smart' });
+    return sendPage(message.tabId, message.scope === 'all' ? { type: 'ct:start', scope: 'all' } : { type: 'ct:toggle', scope: 'smart' });
   }
   if (!pageSender) throw new Error('翻译操作需要普通网页。');
   const prefix = owner(sender);

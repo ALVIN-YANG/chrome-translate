@@ -137,6 +137,37 @@ export default async (page) => {
   await page.locator('nav [data-ct-owned="translation"]').waitFor();
   await popup.getByRole('button', { name: '显示原文', exact: true }).click();
   await popup.screenshot({ path: 'output/playwright/page-popup-0.6.0.png' });
+  // 页面脚本刚启动或重载中时，Chrome 可能成功投递消息却没有返回值。
+  await popup.addInitScript(() => {
+    const send = chrome.tabs.sendMessage.bind(chrome.tabs);
+    let first = true;
+    chrome.tabs.sendMessage = async (...args) => {
+      if (first && args[1].type === 'ct:status') { first = false; return; }
+      return send(...args);
+    };
+  });
+  await popup.reload();
+  await popup.waitForFunction(() => !document.getElementById('status').textContent.includes('正在连接'));
+  assert(await popup.locator('#translate').isEnabled(), await popup.locator('#status').innerText());
+  await popup.evaluate(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = async message => {
+      const result = await send(message);
+      return message.type === 'ct:page-command' ? { ok: true } : result;
+    };
+  });
+  await popup.locator('#translate').click();
+  await popup.getByRole('button', { name: '显示原文', exact: true }).waitFor();
+  await page.locator('#first [data-ct-owned="translation"]').waitFor();
+  await popup.locator('#all').click();
+  await page.locator('nav [data-ct-owned="translation"]').waitFor();
+  await popup.locator('#translate').click();
+  await page.locator('#first [data-ct-owned="translation"]').waitFor({ state: 'detached' });
+  await popup.addInitScript(() => { chrome.tabs.sendMessage = async () => undefined; });
+  await popup.reload();
+  await popup.getByRole('status').filter({ hasText: '刷新' }).waitFor();
+  assert(await popup.locator('#translate').isDisabled() && await popup.locator('#all').isHidden(), '持续无响应时停用网页翻译');
+  assert(await popup.locator('#open').isEnabled(), '仍可打开独立页');
   await popup.close();
-  return { status: 'passed', requests: calls.length, responseMode: 'controlled-fixtures', checks: ['主动启用前无文本请求', '原文下方双语', '代码块表单隐私排除', '技术段落内联标识符完整', '导航侧栏智能过滤', '目标语言去重', '视口按需加载', '动态段落与修改', '关闭精确恢复源DOM', '当前页内存缓存', '原链接事件', '划词按钮再发送', '算法多义词与例句喇叭', '原生复制', 'Escape关闭', '整页模式', '取消隔离迟到结果', '限流暂停与主动重试', '安全设置不含Key', '开关广播', '390px320px浮层', '工具栏服务语言偏好和双语原文切换', '工具栏整页范围'] };
+  return { status: 'passed', requests: calls.length, responseMode: 'controlled-fixtures', checks: ['主动启用前无文本请求', '原文下方双语', '代码块表单隐私排除', '技术段落内联标识符完整', '导航侧栏智能过滤', '目标语言去重', '视口按需加载', '动态段落与修改', '关闭精确恢复源DOM', '当前页内存缓存', '原链接事件', '划词按钮再发送', '算法多义词与例句喇叭', '原生复制', 'Escape关闭', '整页模式', '取消隔离迟到结果', '限流暂停与主动重试', '安全设置不含Key', '开关广播', '390px320px浮层', '工具栏服务语言偏好和双语原文切换', '工具栏整页范围', '状态为空时重查', '命令回执丢失不重复翻译', '无响应时保留独立页入口'] };
 }
